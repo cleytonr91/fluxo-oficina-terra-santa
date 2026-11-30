@@ -1,3 +1,7 @@
+import { basicConsultants } from '@/lib/basic-flow';
+
+export const receptionConsultants = basicConsultants.filter(name => name !== 'Cleverton');
+
 import type { VehicleFlow } from '@/types/domain';
 import type { Preparation } from '@/lib/preparation-planning';
 

@@ -764,3 +764,11 @@ Carga inicial de até 603 documentos por sessão/reconexão (inclui sentinelas),
 Cada ação faz uma leitura do veículo e duas gravações (veículo + auditoria). Se ainda estiver só na Preparação, acrescenta uma leitura pontual e uma gravação de marcador na preparação. Esse marcador impede que um atendimento cancelado reapareça como novo agendamento. Cadastro de passante: uma leitura do ID determinístico e duas gravações; conflitos com veículos ativos já carregados são verificados localmente. Repetição de chegada existente não escreve. Transações podem repetir leituras em contenção. Nenhuma gravação ocorre ao abrir a página.
 
 Verificações: build de produção, TypeScript, lint dos arquivos alterados, testes de ordenação/antecipação/espera congelada/no-show, serviços transacionais e regressões de Preparação/Fluxo. As métricas do Firebase são capturadas antes e após a implantação; a observação imediata não substitui acompanhamento do uso real.
+
+### Filtro de data da Recepção
+
+O seletor Data dos veículos inicia em hoje e o botão Hoje retorna à data atual de São Paulo. Tanto a agenda quanto os veículos recebidos usam a data do agendamento (`appointmentDate`), que para passantes é a data de entrada. O status mostrado é o status atual do atendimento, não uma reconstrução histórica. Datas anteriores incluem os registros entregues; cancelados não reaparecem na lista. As ações de chegada, direcionamento, início e novo passante permanecem disponíveis apenas em hoje. Contatos podem ser registrados para agendamentos ainda pendentes.
+
+A troca de data desmonta a visão anterior e encerra os listeners antes de carregar a nova. A consulta de veículos passa a ser `appointmentDate == data selecionada`, limitada a 301 documentos; a preparação mantém limite de 201. São dois listeners, no máximo 502 documentos por abertura/troca/reconexão, sem gravações automáticas. Substitui as duas consultas anteriores do Fluxo (não altera a página Fluxo). Cada cadastro de passante acrescenta uma consulta pontual por placa e status ativo, limitada a um documento, para detectar veículos ainda ativos de outras datas. Os resultados são compartilhados pelos contadores e tabelas da página.
+
+Cleverton foi removido das opções de novos direcionamentos e cartões da Recepção. Registros históricos vinculados a ele continuam visíveis; as opções da página Fluxo não foram alteradas.

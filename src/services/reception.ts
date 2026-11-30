@@ -1,10 +1,19 @@
-import { collection, doc, limit, onSnapshot, query, runTransaction, serverTimestamp, where } from 'firebase/firestore';
+import { collection, doc, getDocs, limit, onSnapshot, query, runTransaction, serverTimestamp, where } from 'firebase/firestore';
 import { getFirebaseDb } from '@/lib/firebase/client';
-import { basicConsultants, localDay } from '@/lib/basic-flow';
-import { preparationVehicle } from '@/lib/reception';
+import { localDay } from '@/lib/basic-flow';
+import { receptionConsultants, preparationVehicle } from '@/lib/reception';
 import type { Preparation } from '@/lib/preparation-planning';
 import type { VehicleFlow } from '@/types/domain';
 
+export function subscribeReceptionVehicles(day:string, data:(rows:VehicleFlow[])=>void, error:(e:Error)=>void) {
+  let stopped=false;
+  const stop=onSnapshot(query(collection(getFirebaseDb(),'vehiclesFlow'),where('appointmentDate','==',day),limit(301)),snapshot=>{
+    if(stopped)return;
+    if(snapshot.size>300)return error(new Error('Mais de 300 veículos nesta data. A lista foi bloqueada para evitar dados incompletos.'));
+    data(snapshot.docs.map(d=>({...d.data(),id:d.id}) as VehicleFlow));
+  },e=>{if(!stopped)error(e);});
+  return()=>{stopped=true;stop();};
+}
 export function subscribeReceptionPlans(day: string, data: (rows: Preparation[]) => void, error: (e: Error) => void) {
   return onSnapshot(query(collection(getFirebaseDb(),'preparationPlans'),where('date','==',day),limit(201)), s => {
     if(s.size>200) return error(new Error('Mais de 200 agendamentos. A lista foi bloqueada para evitar dados incompletos.'));
@@ -32,7 +41,7 @@ export async function receptionAction(id:string, action:ReceptionAction, actor:s
       Object.assign(patch,{receptionContactAt:serverTimestamp(),receptionContactOutcome:action.outcome,receptionContactNote:action.note.slice(0,1000),receptionNextDate:action.outcome==='reagendar'?action.nextDate:''});
     } else {
       if(v.appointmentDate!==localDay()) throw new Error('Registre chegadas apenas na agenda de hoje.');
-      if(!basicConsultants.includes(action.consultant)||!['sala','consultor'].includes(action.location)) throw new Error('Informe consultor e local de espera.');
+      if(!receptionConsultants.includes(action.consultant)||!['sala','consultor'].includes(action.location)) throw new Error('Informe consultor e local de espera.');
       if(v.receptionStartedAt) throw new Error('O atendimento já foi iniciado.');
       if(action.kind==='arrive' && v.receptionArrivedAt) return;
       if(action.kind!=='arrive' && !v.receptionArrivedAt) throw new Error('Registre primeiro a chegada.');
@@ -50,8 +59,10 @@ export async function receptionAction(id:string, action:ReceptionAction, actor:s
 }
 export async function receptionWalkIn(input:{client:string;phone:string;plate:string;model:string;service:string;consultant:string}, actor:string, vehicles:VehicleFlow[]) {
   const plate=input.plate.replace(/[^a-z0-9]/gi,'').toUpperCase();
-  if(!input.client.trim()||!input.service.trim()||!input.model.trim()||!(/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(plate))||!basicConsultants.includes(input.consultant)) throw new Error('Informe cliente, modelo, placa válida, serviço e consultor.');
+  if(!input.client.trim()||!input.service.trim()||!input.model.trim()||!(/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(plate))||!receptionConsultants.includes(input.consultant)) throw new Error('Informe cliente, modelo, placa válida, serviço e consultor.');
   if(vehicles.some(v=>v.status==='ativo'&&v.plate?.replace(/[^a-z0-9]/gi,'').toUpperCase()===plate)) throw new Error('Já existe um veículo ativo com esta placa. Use o registro existente.');
+  const conflicts=await getDocs(query(collection(getFirebaseDb(),'vehiclesFlow'),where('plate','==',plate),where('status','==','ativo'),limit(1)));
+  if(!conflicts.empty) throw new Error('Já existe um veículo ativo com esta placa. Confira o Fluxo antes de cadastrar outro atendimento.');
   const db=getFirebaseDb(),id=`passante-${localDay()}-${plate}`,ref=doc(db,'vehiclesFlow',id),audit=doc(collection(db,'flowEvents'));
   await runTransaction(db,async tx=>{
     if((await tx.get(ref)).exists()) throw new Error('Este passante já foi cadastrado hoje.');

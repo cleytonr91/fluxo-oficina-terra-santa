@@ -1,12 +1,12 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),ts=require('typescript');
 function load(file,mocks={}){const m={exports:{}};new Function('require','module','exports',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(n=>mocks[n]??require(n),m,m.exports);return m.exports;}
-const lib=load('src/lib/reception.ts'),basic=load('src/lib/basic-flow.ts');
+const basic=load('src/lib/basic-flow.ts'),lib=load('src/lib/reception.ts',{'@/lib/basic-flow':basic});
 const day=basic.localDay();
 const base={id:'a',origin:'agendado',status:'ativo',currentLane:'preparacao_confirmada',appointmentDate:day,appointmentTime:'09:00',clientName:'Cliente teste'};
 function setup(existing=base,prep=null){
  const writes=[],reads=[];
  const service=load('src/services/reception.ts',{'@/lib/basic-flow':basic,'@/lib/reception':lib,'@/lib/firebase/client':{getFirebaseDb:()=>({})},'firebase/firestore':{
- collection:(_,n)=>n,doc:(...a)=>a.length===3?a.slice(1).join('/'):a[0]+'/audit',serverTimestamp:()=>'SERVER_TIME',
+ getDocs:async()=>({empty:true}),collection:(_,n)=>n,where:()=>({}),limit:()=>({}),query:()=>({}),doc:(...a)=>a.length===3?a.slice(1).join('/'):a[0]+'/audit',serverTimestamp:()=>'SERVER_TIME',
  runTransaction:async(_,cb)=>cb({get:async ref=>{reads.push(ref);const data=ref.startsWith('preparationPlans')?prep:existing;return{exists:()=>!!data,data:()=>data};},set:(...a)=>writes.push(a),update:(...a)=>writes.push(a)})
  }});return{service,writes,reads};
 }
@@ -54,4 +54,22 @@ test('arrived customers are never classified as no-shows',()=>{
 test('contact preserves original agenda and requires a valid requested date',async()=>{
  const s=setup();await s.service.receptionAction('a',{kind:'contact',outcome:'reagendar',note:'Cliente solicitou retorno',nextDate:day},'user');assert.equal(s.writes[0][1].appointmentDate,undefined);assert.equal(s.writes[0][1].receptionNextDate,day);
  const invalid=setup();await assert.rejects(()=>invalid.service.receptionAction('a',{kind:'contact',outcome:'reagendar',note:'',nextDate:''},'user'));assert.equal(invalid.writes.length,0);
+});
+
+test('reception offers active consultant choices without changing historical flow names',()=>{
+ assert.equal(lib.receptionConsultants.includes('Cleverton'),false);
+ assert.deepEqual(lib.receptionConsultants,['Eliane','Rosangela','Luan','Maicon']);
+ assert.equal(basic.basicConsultants.includes('Cleverton'),true);
+});
+test('date subscription filters at database, caps reads and ignores callbacks after disposal',()=>{
+ let callback,failCallback,stops=0;const result=[],errors=[];
+ const service=load('src/services/reception.ts',{'@/lib/basic-flow':basic,'@/lib/reception':lib,'@/lib/firebase/client':{getFirebaseDb:()=>({})},'firebase/firestore':{
+ collection:(_,name)=>name,where:(...args)=>({where:args}),limit:n=>({limit:n}),query:(...parts)=>parts,
+ onSnapshot:(q,cb,fail)=>{assert.deepEqual(q,['vehiclesFlow',{where:['appointmentDate','==','2026-11-27']},{limit:301}]);callback=cb;failCallback=fail;return()=>stops++;}
+ }});
+ const stop=service.subscribeReceptionVehicles('2026-11-27',v=>result.push(v),e=>errors.push(e));
+ callback({size:1,docs:[{id:'historical',data:()=>({...base,appointmentDate:'2026-11-27',status:'entregue'})}]});
+ assert.equal(result[0][0].status,'entregue');
+ callback({size:301,docs:[]});assert.equal(errors.length,1);assert.equal(result.length,1);
+ stop();callback({size:0,docs:[]});failCallback(new Error('stale'));assert.equal(stops,1);assert.equal(result.length,1);assert.equal(errors.length,1);
 });
