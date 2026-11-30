@@ -2,6 +2,7 @@ import type { UserRole } from "@/types/domain";
 import { LIMITED_OPERATION, isOperationalPathEnabled } from "@/lib/limited-operation";
 
 export const roleOptions: Array<{ value: UserRole; label: string }> = [
+  { value: "recepcao", label: "Recepcionista" },
   { value: "admin", label: "Administrador" },
   { value: "garantista", label: "Garantista" },
   { value: "chefe_oficina", label: "Chefe de oficina" },
@@ -15,10 +16,11 @@ export const roleOptions: Array<{ value: UserRole; label: string }> = [
 ];
 
 const rolePaths: Record<UserRole, string[]> = {
-  admin: ["/preparacao", "/fluxo", "/agendamento", "/agenda", "/pecas", "/estoque", "/balcao", "/funilaria", "/pos-servico", "/radar", "/admin", "/cardapio"],
-  gerente: ["/preparacao", "/fluxo", "/agendamento", "/agenda", "/pecas", "/estoque", "/balcao", "/funilaria", "/pos-servico", "/radar", "/admin", "/cardapio"],
+  recepcao: ["/recepcao"],
+  admin: ["/preparacao", "/recepcao", "/fluxo", "/agendamento", "/agenda", "/pecas", "/estoque", "/balcao", "/funilaria", "/pos-servico", "/radar", "/admin", "/cardapio"],
+  gerente: ["/preparacao", "/recepcao", "/fluxo", "/agendamento", "/agenda", "/pecas", "/estoque", "/balcao", "/funilaria", "/pos-servico", "/radar", "/admin", "/cardapio"],
   garantista: ["/preparacao", "/cardapio"],
-  chefe_oficina: ["/preparacao", "/pecas", "/fluxo", "/agenda", "/cardapio"],
+  chefe_oficina: ["/preparacao", "/recepcao", "/pecas", "/fluxo", "/agenda", "/cardapio"],
   consultor: ["/fluxo", "/balcao", "/pos-servico", "/agenda", "/cardapio"],
   tecnico: ["/fluxo", "/agenda", "/cardapio"],
   lider_lavagem: ["/fluxo", "/agenda", "/cardapio"],
@@ -29,6 +31,7 @@ const rolePaths: Record<UserRole, string[]> = {
 };
 
 export const pageOptions = [
+  { path: "/recepcao", label: "Recepção" },
   { path: "/preparacao", label: "Preparação" },
   { path: "/fluxo", label: "Fluxo da oficina" },
   { path: "/agendamento", label: "Agendamento" },

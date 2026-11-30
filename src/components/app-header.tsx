@@ -11,6 +11,7 @@ import styles from "./app-header.module.css";
 const navigation = [
   { href: "/cardapio", label: "Cardápio" },
   { href: "/preparacao", label: "Preparação" },
+  { href: "/recepcao", label: "Recepção" },
   { href: "/fluxo", label: "Fluxo do dia" },
   { href: "/agendamento", label: "Agendamento" },
   { href: "/agenda", label: "Agenda" },

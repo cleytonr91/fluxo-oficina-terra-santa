@@ -10,7 +10,7 @@ export type Preparation = {
   id: string; date: string; appointment: Appointment; sourceFile: string;
   workshop: WorkshopPreparation; warranty: WarrantyPreparation; parts: PartsPreparation;
   workshopVersion: number; warrantyVersion: number; partsVersion: number;
-  sent: boolean; updatedBy?: string;
+  sent: boolean; receptionMaterialized?: boolean; updatedBy?: string;
 };
 export type Section = "workshop" | "warranty" | "parts";
 export const plans = maintenance.plans;

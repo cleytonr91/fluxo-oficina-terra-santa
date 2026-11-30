@@ -91,6 +91,12 @@ service cloud.firestore {
     }
     function prepRead() { return prepRole(['admin', 'gerente', 'chefe_oficina', 'garantista', 'estoquista']) || prepWarranty(); }
     match /preparationPlans/{id} {
+      allow get: if receptionAccess();
+      allow list: if receptionAccess() && request.query.limit <= 201;
+      allow update: if (receptionAccess() || prepRole(['admin','gerente','chefe_oficina']))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receptionMaterialized'])
+        && request.resource.data.receptionMaterialized == true
+        && getAfter(/databases/$(database)/documents/vehiclesFlow/$(id)).data.appointmentId == id;
       allow get: if prepRead();
       allow list: if prepRead() && request.query.limit <= 201;
       allow create: if prepRole(['admin', 'gerente', 'chefe_oficina'])
@@ -138,7 +144,21 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustChangePassword', 'updatedAt'])
         && request.resource.data.mustChangePassword == false;
     }
+    function receptionAccess() { return prepare() || role(['recepcao']) || (signedIn() && profile().active == true && '/recepcao' in profile().get('allowedPaths', [])); }
+    function receptionFields() {
+      return request.resource.data.receptionUpdatedBy == request.auth.uid && request.resource.data.updatedAt == request.time;
+    }
     match /vehiclesFlow/{id} {
+      allow get: if receptionAccess();
+      allow list: if receptionAccess() && request.query.limit <= 301;
+      allow create: if receptionAccess() && receptionFields()
+        && request.resource.data.status == 'ativo' && request.resource.data.currentLane == 'preparacao_confirmada'
+        && request.resource.data.origin in ['agendado','passante']
+        && request.resource.data.keys().hasOnly(['id','appointmentId','origin','status','currentLane','appointmentDate','appointmentTime','clientName','phone','plate','chassi','model','serviceLabel','consultantName','technicianName','roadTestRequired','customerWaits','washType','priority','createdAt','updatedAt','receptionArrivedAt','receptionStartedAt','receptionLocation','receptionUpdatedBy','receptionContactAt','receptionContactOutcome','receptionContactNote','receptionNextDate']);
+      allow update: if receptionAccess() && receptionFields()
+        && resource.data.status == 'ativo' && resource.data.currentLane == 'preparacao_confirmada'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['consultantName','updatedAt','receptionArrivedAt','receptionStartedAt','receptionLocation','receptionUpdatedBy','receptionContactAt','receptionContactOutcome','receptionContactNote','receptionNextDate']);
+
       // One-document idempotency guard used only when adding a preparation.
       allow get: if flow() || scheduling();
       // Post-service already queries deliveredAt by month. Active-flow queries fail.
@@ -169,6 +189,10 @@ service cloud.firestore {
       allow update: if chipEdit();
     }
     match /flowEvents/{id} {
+      allow create: if receptionAccess() && request.resource.data.actionBy == request.auth.uid
+        && request.resource.data.toLane == 'preparacao_confirmada' && request.resource.data.createdAt == request.time
+        && request.resource.data.keys().hasOnly(['vehicleFlowId','toLane','actionBy','actionNote','createdAt']);
+
       allow create: if flow() && request.resource.data.basicWalkInVersion == 1
         && request.resource.data.basicWalkInActor == request.auth.uid && request.resource.data.createdAt == request.time
         && request.resource.data.toLane in ['aguardando_servico', 'aguardando_lavagem'];

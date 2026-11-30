@@ -59,7 +59,9 @@ export async function sendPreparation(p: Preparation, actor: string): Promise<Pr
     if(!current.workshop.technician.trim()||current.workshop.technician==="Definir")throw new Error("Defina e salve o técnico antes de enviar ao fluxo.");
     const a=current.appointment;
     if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(a.time))throw new Error("Horário inválido no agendamento.");
-    if(existing.exists()) {const v=existing.data();if(v.appointmentDate!==current.date||v.clientName!==a.client)throw new Error("Evento em uso por outro atendimento.");}
+    if(existing.exists()) {const v=existing.data();if(v.appointmentDate!==current.date||v.clientName!==a.client)throw new Error("Evento em uso por outro atendimento.");
+      if(v.currentLane==='preparacao_confirmada' && v.receptionUpdatedBy) tx.update(flow,{technicianName:current.workshop.technician,roadTestRequired:current.workshop.roadTest,updatedAt:serverTimestamp()});
+    }
     else {
       tx.set(flow,{appointmentId:p.id,importedEventId:a.eventId,origin:"agendado",currentLane:"preparacao_confirmada",status:"ativo",appointmentDate:current.date,appointmentTime:a.time,clientName:a.client,plate:a.plate.startsWith("SEMPLACA")?"":a.plate,chassi:a.chassi,model:a.model,phone:a.phone,serviceLabel:a.service,consultantName:a.consultant,technicianName:current.workshop.technician,importedNotes:a.note,sourceFileName:current.sourceFile,preparationMode:"basic",priority:"normal",washType:"nao",roadTestRequired:current.workshop.roadTest,chiefPresenceRequired:false,customerWaits:false,preparationPlanId:p.id,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
       tx.set(event,{vehicleFlowId:p.id,toLane:"preparacao_confirmada",actionBy:actor,actionNote:"Veículo enviado pela preparação compartilhada",createdAt:serverTimestamp()});

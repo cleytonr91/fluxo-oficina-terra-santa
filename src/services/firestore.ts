@@ -2832,6 +2832,7 @@ export async function markVehicleNoShow({
     const vehicle = flowSnapshot.data() as Partial<VehicleFlow>;
     const attendanceAlreadyStarted = Boolean(
       vehicle.attendanceStartedAt
+      || vehicle.receptionArrivedAt
       || vehicle.promisedDeliveryAt
       || vehicle.receiveNote
       || vehicle.promiseHistory?.length,

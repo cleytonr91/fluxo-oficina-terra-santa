@@ -9,7 +9,8 @@ export type UserRole =
   | "consultor_funilaria"
   | "estoquista"
   | "qualidade"
-  | "agendamento";
+  | "agendamento"
+  | "recepcao";
 
 export type ServiceType =
   | "revisao_01"
@@ -361,6 +362,14 @@ export interface Preparation {
 }
 
 export interface VehicleFlow {
+  receptionArrivedAt?: FirestoreTimestamp;
+  receptionStartedAt?: FirestoreTimestamp;
+  receptionLocation?: string;
+  receptionUpdatedBy?: string;
+  receptionContactAt?: FirestoreTimestamp;
+  receptionContactOutcome?: string;
+  receptionContactNote?: string;
+  receptionNextDate?: string;
   id: string;
   appointmentId?: string;
   origin: VehicleOrigin;

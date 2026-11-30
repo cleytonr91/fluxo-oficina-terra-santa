@@ -55,7 +55,7 @@ export function localDay(reference = new Date()) {
 export function isBasicNoShow(vehicle: VehicleFlow, now: Date): boolean {
   if (vehicle.status !== "ativo" || vehicle.currentLane !== "preparacao_confirmada"
     || vehicle.origin === "passante" || vehicle.vehicleImmobilized
-    || vehicle.appointmentDate !== localDay(now) || vehicle.attendanceStartedAt) return false;
+    || vehicle.appointmentDate !== localDay(now) || vehicle.attendanceStartedAt || vehicle.receptionArrivedAt) return false;
   const scheduled = flowSequenceTime(vehicle);
   return Number.isFinite(scheduled) && now.getTime() - scheduled > 60 * 60 * 1000;
 }

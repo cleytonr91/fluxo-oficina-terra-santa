@@ -738,3 +738,29 @@ O Balcão é um módulo comercial autenticado do Fluxo, separado do acompanhamen
 - Comparação dos seis meses mais recentes.
 - Resultado por vendedor e por estado de destino.
 - Meta mensal cadastrada no Firestore.
+
+## Recepção de serviços
+
+A rota `/recepcao` acompanha Preparação → Recepção → Fluxo. Acesso padrão: administração, gerência, chefe de oficina e novo perfil Recepcionista; também pode ser concedido em páginas permitidas.
+
+A agenda utiliza `preparationPlans` do dia e os mesmos IDs de `vehiclesFlow`, sem duplicar registros importados. Agendamentos ainda não enviados ficam visíveis e são materializados no Fluxo na primeira ação da recepção. Ao enviar posteriormente pela Preparação, técnico e teste são atualizados apenas enquanto o veículo aguarda recebimento, sem sobrescrever chegada, consultor ou início da recepção. Reimportações preservam registros existentes.
+
+- `receptionArrivedAt`: horário do servidor ao registrar chegada. Passantes já nascem com chegada, na etapa `preparacao_confirmada`.
+- `receptionStartedAt`: início do atendimento com o consultor indicado pela recepcionista. Encerra o contador; não move o chip.
+- `attendanceStartedAt`: permanece com a semântica existente de recebimento no Fluxo. A movimentação para `aguardando_servico` continua com o consultor e exige previsão de entrega.
+- Agendados ficam ordenados pelo horário agendado e desempate por ID. Passantes ficam separados, por chegada. Nenhum contador altera a ordenação.
+- Espera mostra todo o tempo desde a chegada; alertas em 10/20 minutos usam o maior entre chegada e horário marcado. Atendimento iniciado congela o tempo. Cliente presente não é classificado como não comparecimento.
+- Distribuição conta clientes com chegada registrada pela recepção no dia, por consultor atual, sem inflar a contagem com cliques repetidos.
+- Veículos recebidos mostram status real e previsão do Fluxo, inclusive veículos anteriores ainda ativos e entregas de hoje. Não há edição da produção nessa página.
+- Nomes abrem WhatsApp em nova aba quando o telefone é válido. Nenhuma mensagem é enviada automaticamente.
+- Contato registra resultado, observação e data solicitada para reagendamento, com evento de auditoria. A nova agenda deve ser confirmada em Preparação. A solicitação não altera o agendamento original nem confirma automaticamente uma nova vaga.
+
+### Cota e validação da Recepção
+
+Três listeners por página: Preparação do dia (`limit(201)`; bloqueio acima de 200), veículos ativos limitados aos agendamentos de hoje e produção em aberto (`limit(301)`; bloqueio acima de 300) e entregas de hoje (`limit(101)`; bloqueio acima de 100). Reutiliza a assinatura já existente do Fluxo. Não há polling, consulta por linha nem gravação de temporizadores. Cada segundo faz apenas cálculo local. Listeners são encerrados ao sair; falhas bloqueiam ações, sem tentativas automáticas.
+
+Carga inicial de até 603 documentos por sessão/reconexão (inclui sentinelas), acrescida de avaliações de regras e atualizações reais dos documentos. Para N usuários e R conexões completas, limite conservador de 603 × N × R leituras iniciais; alterações recebidas multiplicam-se pelos assinantes. Cenário ilustrativo de 3 usuários, 4 conexões e 100 alterações: até 7.536 leituras de documentos, mais avaliações das regras. Reutilizar uma aba por recepcionista reduz reconexões e assinaturas duplicadas.
+
+Cada ação faz uma leitura do veículo e duas gravações (veículo + auditoria). Se ainda estiver só na Preparação, acrescenta uma leitura pontual e uma gravação de marcador na preparação. Esse marcador impede que um atendimento cancelado reapareça como novo agendamento. Cadastro de passante: uma leitura do ID determinístico e duas gravações; conflitos com veículos ativos já carregados são verificados localmente. Repetição de chegada existente não escreve. Transações podem repetir leituras em contenção. Nenhuma gravação ocorre ao abrir a página.
+
+Verificações: build de produção, TypeScript, lint dos arquivos alterados, testes de ordenação/antecipação/espera congelada/no-show, serviços transacionais e regressões de Preparação/Fluxo. As métricas do Firebase são capturadas antes e após a implantação; a observação imediata não substitui acompanhamento do uso real.
