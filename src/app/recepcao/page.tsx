@@ -18,7 +18,7 @@ function stamp(value:unknown) {
 }
 function Client({v}:{v:VehicleFlow}) {
   const url=clientWhatsappUrl(v.phone);
-  return <><strong>{url?<a href={url} target="_blank" rel="noopener noreferrer" title="Abrir conversa no WhatsApp">{v.clientName} ↗ <span className={styles.wa}>WhatsApp</span></a>:v.clientName}</strong><small>{v.model||'Modelo não informado'} · {v.plate||'Sem placa'}</small>{!url&&<small>Sem telefone válido</small>}</>;
+  return <div className={styles.vehicleIdentity}><span className={styles.plate} aria-label={`Placa: ${v.plate||'não informada'}`}>{v.plate||'Sem placa'}</span><strong>{url?<a href={url} target="_blank" rel="noopener noreferrer" title="Abrir conversa no WhatsApp">{v.clientName} ↗ <span className={styles.wa}>WhatsApp</span></a>:v.clientName}</strong><small>{v.model||'Modelo não informado'}</small>{!url&&<small>Sem telefone válido</small>}</div>;
 }
 
 export default function ReceptionPage() {
