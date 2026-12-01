@@ -1,14 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { useAuth } from "@/context/auth-context";
 import { parseAgendaRows } from "./preparation-import";
-import { basicTechnicians } from "@/lib/basic-flow";
+import { basicTechnicians, localDay } from "@/lib/basic-flow";
 import { canPrepare, canWarranty, canPick, createPreparation, plans, planKey, preparationProgress, separationParts, pickingIssues, sourceVersion, type Preparation, type PickPart, type Campaign, type Section } from "@/lib/preparation-planning";
 import { loadPreparationDay, importPreparationBatch, savePreparationSection, sendPreparation, loadCampaigns, saveCampaign } from "@/services/preparation-planning";
 import { PartCatalogFields } from "./part-catalog-fields";
 import { loadCachedCatalog } from "@/services/parts-catalog-cache";
+import { subscribeActiveFlow } from '@/services/basic-flow';
 import styles from "./preparation-workspace.module.css";
 
 const reviewParts=(id:string,revision:number):PickPart[]=>{const plan=plans.find(p=>planKey(p)===id);return (plan?.items??[]).filter(p=>p.revisions[revision-1]).map(p=>({code:p.partNumber,name:p.name,quantity:p.quantity??0,source:revision+"ª revisão"}));};
@@ -77,10 +78,15 @@ export function PreparationWorkspace(){
   const [date,setDate]=useState(nextDay),[loadedDate,setLoadedDate]=useState(''),[rows,setRows]=useState<Preparation[]>([]),[imported,setImported]=useState<Preparation[]>([]),[fileName,setFileName]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState(''),[search,setSearch]=useState(''),[filter,setFilter]=useState(''),[technician,setTechnician]=useState(''),[selected,setSelected]=useState<string[]>([]),[dirty,setDirty]=useState<string[]>([]),[campaigns,setCampaigns]=useState<Campaign[]>([]),[campaign,setCampaign]=useState<Campaign>(emptyCampaign),[catalogLoaded,setCatalogLoaded]=useState(false);
   const [fileScope,setFileScope]=useState<string[]|null>(null);
   const lock=useRef(false);
+  const flowDay=localDay();
+  useEffect(()=>{
+    if(!actor||!canPrepare(role))return;
+    return subscribeActiveFlow(flowDay,actor,()=>{},failure=>setError(failure.message));
+  },[actor,role,flowDay]);
   async function run(action:()=>Promise<void>){if(lock.current)return;lock.current=true;setBusy(true);setError('');setMessage('');try{await action();}catch(e){setError(e instanceof Error?e.message:'Não foi possível concluir.');}finally{lock.current=false;setBusy(false);}}
   const replace=(p:Preparation)=>{setRows(list=>list.map(x=>x.id===p.id?p:x));setDirty(ids=>ids.filter(id=>id!==p.id));};
   const normalized=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  const scopedRows=fileScope?rows.filter(p=>fileScope.includes(p.id)):rows;
+  const scopedRows=fileScope?rows.filter(p=>fileScope.includes(p.id)||fileScope.includes(`agenda-${encodeURIComponent(p.appointment.eventId)}`)):rows;
   const visible=scopedRows.filter(p=>normalized([p.appointment.client,p.appointment.plate,p.appointment.chassi].join(' ')).includes(normalized(search))&&(!technician||p.workshop.technician===technician)&&(!filter||(filter==='warranty'?p.warranty.status==='pendente':filter==='parts'?!p.parts.ready||p.parts.sourceVersion!==sourceVersion(p):!p.workshop.technician))).sort((a,b)=>a.appointment.time.localeCompare(b.appointment.time));
   async function pdf(){await run(async()=>{const {createPickingPdf}=await import('@/lib/preparation-pdf');const fresh=await loadPreparationDay(loadedDate);setRows(fresh);const chosen=fresh.filter(p=>selected.includes(p.id));if(chosen.length!==selected.length)throw new Error('Algum agendamento selecionado não está mais disponível. Atualize a seleção.');const bytes=await createPickingPdf(chosen);const url=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=`separacao-${loadedDate}.pdf`;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);setMessage('PDF gerado: duas vias idênticas por agendamento. Listas extensas têm folhas de continuação, também em duas vias.');});}
   return <main className={styles.page}>

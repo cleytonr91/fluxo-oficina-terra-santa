@@ -124,7 +124,7 @@ function setup(saved={status:'ativo',currentLane:'aguardando_servico',washType:'
       limit:n=>({limit:n}),where:(...args)=>({where:args}),query:(...args)=>args,
       and:(...args)=>({and:args}),or:(...args)=>({or:args}),
       Timestamp:{fromDate:d=>d},serverTimestamp:()=> 'SERVER_TIME',
-      onSnapshot:(q,cb,err)=>{const entry={q,cb,err,stopped:false};listeners.push(entry);return()=>entry.stopped=true;},
+      onSnapshot:(q,...args)=>{const [cb,err]=typeof args[0]==='function'?args:args.slice(1);const entry={q,cb,err,stopped:false};listeners.push(entry);return()=>entry.stopped=true;},
       runTransaction:async(_,cb)=>cb({get:async()=>{reads++;return{exists:()=>!!saved,id:'v1',data:()=>saved};},set:(...args)=>writes.push(args),update:(...args)=>writes.push(args)})
     }
   });
@@ -141,7 +141,7 @@ test('ready timestamp shares the existing movement write budget for service and 
  const source=fs.readFileSync('src/components/basic-flow-board.tsx','utf8');
  assert.match(source,/v.currentLane !== "preparacao_entrega" && !noShows.includes/);
 });
-test('date changes reuse active listener, reject stale callbacks and clean up',()=>{
+test('date changes reuse active listener, reject stale callbacks and clean up',async()=>{
  const s=setup(), results=[], errors=[];
  const connection=s.service.createBasicFlowSubscription('2026-11-23',v=>results.push(v),e=>errors.push(e));
  const snapshot=(id,status='ativo')=>({size:1,docs:[{id,data:()=>({status})}]});
@@ -155,23 +155,23 @@ test('date changes reuse active listener, reject stale callbacks and clean up',(
  assert.equal(results.length,1); assert.equal(errors.length,0);
  s.listeners[2].cb(snapshot('new','entregue'));
  assert.deepEqual(results.at(-1).map(v=>v.id),['updated','new']);
- connection.stop(); assert.ok(s.listeners.every(l=>l.stopped));
+ connection.stop(); await new Promise(r=>setTimeout(r,1)); assert.ok(s.listeners.every(l=>l.stopped));
  s.listeners[0].cb(snapshot('late')); s.listeners[2].cb(snapshot('late','entregue'));
  connection.setDay('2026-11-21'); assert.equal(s.listeners.length,3); assert.equal(results.length,2);
  assert.equal(s.writes.length,0);
 });
 
-test('terminal listener errors never trigger automatic retries or new date queries',()=>{
+test('terminal listener errors never trigger automatic retries or new date queries',async()=>{
  const s=setup(); let emissions=0;
  const connection=s.service.createBasicFlowSubscription('2026-11-23',()=>emissions++,()=>{});
  s.listeners[0].err(new Error('permission-denied'));
  connection.setDay('2026-11-22');
  s.listeners[1].cb({size:0,docs:[]});
  assert.equal(s.listeners.length,2); assert.equal(emissions,0);
- connection.stop(); assert.ok(s.listeners.every(l=>l.stopped));
+ connection.stop(); await new Promise(r=>setTimeout(r,1)); assert.ok(s.listeners.every(l=>l.stopped));
 });
 
-test('load opens exactly two bounded subscriptions and no writes; overflow blocks partial data',()=>{
+test('load opens exactly two bounded subscriptions and no writes; overflow blocks partial data',async()=>{
   const s=setup();let emitted=0,error='';
   const stop=s.service.subscribeBasicFlow('2026-09-25',()=>emitted++,e=>error=e.message);
   assert.equal(s.listeners.length,2);assert.equal(s.writes.length,0);assert.equal(s.reads(),0);
@@ -180,7 +180,7 @@ test('load opens exactly two bounded subscriptions and no writes; overflow block
   s.listeners[1].cb({size:0,docs:[]});assert.equal(emitted,1);
   s.listeners[0].cb({size:301,docs:[]});assert.match(error,/300/);assert.equal(emitted,1);
   s.listeners[0].cb({size:0,docs:[]});assert.equal(emitted,2,'recovers after relevant overflow clears');
-  stop();assert.ok(s.listeners.every(x=>x.stopped));
+  stop();await new Promise(r=>setTimeout(r,1));assert.ok(s.listeners.every(x=>x.stopped));
 });
 test('server filter excludes old and future appointments before the 301 limit, retaining ongoing work',()=>{
  const s=setup();const today='2026-10-13';let result;
@@ -256,4 +256,25 @@ test('requested road test requires explicit answer and reuses receipt writes', a
  const optional=setup({status:'ativo',currentLane:'preparacao_confirmada',roadTestRequired:false});
  await optional.service.moveBasicVehicle(receive);
  assert.equal(Object.hasOwn(optional.writes[0][1],'roadTestDone'),false);
+});
+
+test('preparation and board share active query, route handoff reuses it and last release closes it',async()=>{
+ const s=setup(),day=domain.localDay(),session='chief';let received=[];
+ const board=s.service.createBasicFlowSubscription(day,()=>{},assert.fail,day,session);
+ const stop=s.service.subscribeActiveFlow(day,session,rows=>received=rows,assert.fail);
+ assert.equal(s.listeners.length,2,'active + delivered only, no third query');
+ assert.throws(()=>s.service.activeFlowForPreparation(session),/Aguarde/);
+ s.listeners[0].cb({size:1,metadata:{fromCache:true},docs:[{id:'a',data:()=>({currentLane:'em_servico'})}]});
+ assert.throws(()=>s.service.activeFlowForPreparation(session),/Aguarde/,'cached data cannot authorize imports');
+ s.listeners[0].cb({size:1,metadata:{fromCache:false},docs:[{id:'a',data:()=>({currentLane:'em_servico'})}]});
+ assert.equal(s.service.activeFlowForPreparation(session)[0].id,'a');assert.equal(received[0].id,'a');
+ board.stop();assert.equal(s.listeners[0].stopped,false);assert.equal(s.listeners[1].stopped,true);
+ stop();const next=s.service.subscribeActiveFlow(day,session,()=>{},assert.fail);assert.equal(s.listeners.length,2);
+ next();await new Promise(r=>setTimeout(r,1));assert.equal(s.listeners[0].stopped,true);assert.throws(()=>s.service.activeFlowForPreparation(session),/Aguarde/);
+ assert.equal(s.reads(),0);assert.equal(s.writes.length,0);
+});
+test('shared active data is isolated by authenticated session',async()=>{
+ const s=setup(),day=domain.localDay();const stop=s.service.subscribeActiveFlow(day,'a',()=>{},()=>{});
+ s.listeners[0].cb({size:0,docs:[]});assert.deepEqual(s.service.activeFlowForPreparation('a'),[]);assert.throws(()=>s.service.activeFlowForPreparation('b'),/Aguarde/);
+ s.listeners[0].err(new Error('permission-denied'));assert.throws(()=>s.service.activeFlowForPreparation('a'),/Aguarde/);stop();await new Promise(r=>setTimeout(r,1));
 });

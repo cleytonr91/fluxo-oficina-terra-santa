@@ -2,6 +2,15 @@ import { collection, doc, getDocs, limit, query, runTransaction, serverTimestamp
 import { getFirebaseDb } from "@/lib/firebase/client";
 import { preparationId } from "@/lib/preparation-id";
 import { sourceVersion, validateSection, validateParts, type Preparation, type Section, type Campaign } from "@/lib/preparation-planning";
+import { activeFlowForPreparation } from "@/services/basic-flow";
+
+function assertEventAvailable(p: Preparation, actor: string) {
+  const baseId=preparationId(p.appointment.eventId);
+  const blocking=activeFlowForPreparation(actor).find(v =>
+    v.id!==p.id && ((v as typeof v & {importedEventId?:string}).importedEventId===p.appointment.eventId || v.id===baseId || v.id.startsWith(`${baseId}-on-`))
+    && ["aguardando_servico","em_servico","orcamento_complementar","aguardando_lavagem","lavagem"].includes(v.currentLane));
+  if(blocking) throw new Error(`Evento ${p.appointment.eventId} em atendimento (${blocking.currentLane}). Novo agendamento liberado em Preparação de entrega ou Entregue.`);
+}
 
 const collectionName = "preparationPlans";
 export async function loadPreparationDay(date: string): Promise<Preparation[]> {
@@ -14,7 +23,26 @@ export async function importPreparation(p: Preparation, actor: string): Promise<
   const ref=doc(getFirebaseDb(),collectionName,p.id);
   return runTransaction(getFirebaseDb(),async tx=>{
     const current=await tx.get(ref);
-    if(current.exists()) { const saved=current.data() as Preparation; if(saved.date!==p.date || saved.appointment.client!==p.appointment.client) throw new Error(`Evento ${p.appointment.eventId} já cadastrado com outra data ou cliente.`); return {...saved,id:p.id}; }
+    if(current.exists()) {
+      const saved=current.data() as Preparation;
+      if(saved.date===p.date) {
+        if(saved.appointment.client!==p.appointment.client) throw new Error(`Evento ${p.appointment.eventId} já cadastrado nesta data com outro cliente.`);
+        return {...saved,id:p.id};
+      }
+      const id=`${p.id}-on-${p.date}`;
+      const next={...p,id,appointment:{...p.appointment,id}};
+      assertEventAvailable(next,actor);
+      const target=doc(getFirebaseDb(),collectionName,id), existing=await tx.get(target);
+      if(existing.exists()) {
+        const prior=existing.data() as Preparation;
+        if(prior.appointment.client!==p.appointment.client) throw new Error("Evento já cadastrado nesta data com outro cliente.");
+        return {...prior,id};
+      }
+      assertEventAvailable(next,actor);
+      tx.set(target,{...next,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),updatedBy:actor});
+      return next;
+    }
+    assertEventAvailable(p,actor);
     tx.set(ref,{...p,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),updatedBy:actor});return p;
   });
 }
@@ -50,6 +78,7 @@ export async function saveCampaign(c: Campaign, actor: string): Promise<Campaign
   });
 }
 export async function sendPreparation(p: Preparation, actor: string): Promise<Preparation> {
+  assertEventAvailable(p,actor);
   const db=getFirebaseDb(),ref=doc(db,collectionName,p.id),flow=doc(db,"vehiclesFlow",p.id),event=doc(db,"flowEvents",`basic-preparation-${p.id}`);
   return runTransaction(db,async tx=>{
     const [snapshot,existing]=await Promise.all([tx.get(ref),tx.get(flow)]);
@@ -58,6 +87,7 @@ export async function sendPreparation(p: Preparation, actor: string): Promise<Pr
     if(current.workshopVersion!==p.workshopVersion)throw new Error("Oficina alterada. Atualize antes de enviar.");
     if(!current.workshop.technician.trim()||current.workshop.technician==="Definir")throw new Error("Defina e salve o técnico antes de enviar ao fluxo.");
     const a=current.appointment;
+    assertEventAvailable(current,actor);
     if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(a.time))throw new Error("Horário inválido no agendamento.");
     if(existing.exists()) {const v=existing.data();if(v.appointmentDate!==current.date||v.clientName!==a.client)throw new Error("Evento em uso por outro atendimento.");
       if(v.currentLane==='preparacao_confirmada' && v.receptionUpdatedBy) tx.update(flow,{technicianName:current.workshop.technician,roadTestRequired:current.workshop.roadTest,updatedAt:serverTimestamp()});

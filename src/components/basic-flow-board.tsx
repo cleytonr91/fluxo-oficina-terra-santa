@@ -51,15 +51,15 @@ export function BasicFlowBoard() {
   const lock = useRef(false);
   const today = localDay(now);
   const selectedDay = useRef(day);
-  selectedDay.current = day;
+  useEffect(() => { selectedDay.current = day; }, [day]);
   const connection = useRef<ReturnType<typeof createBasicFlowSubscription> | null>(null);
   useEffect(() => {
     let alive = true;
-    setReady(false); setVehicles([]); setError(""); setLastSync(null);
     // Defer startup so a discarded Strict Mode mount never opens a listener.
     const timer = window.setTimeout(() => {
+      setReady(false); setVehicles([]); setError(""); setLastSync(null);
       if (!user?.uid) return;
-      connection.current = createBasicFlowSubscription(selectedDay.current, data => { if (alive) { setVehicles(data); setReady(true); setError(""); setLastSync(new Date()); } }, failure => { if (alive) { setError(failure.message); setReady(false); } }, today);
+      connection.current = createBasicFlowSubscription(selectedDay.current, data => { if (alive) { setVehicles(data); setReady(true); setError(""); setLastSync(new Date()); } }, failure => { if (alive) { setError(failure.message); setReady(false); } }, today, user.uid);
     }, 0);
     return () => { alive = false; window.clearTimeout(timer); connection.current?.stop(); connection.current = null; };
   }, [today, user?.uid]);

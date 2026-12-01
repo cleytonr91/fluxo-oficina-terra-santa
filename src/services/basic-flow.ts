@@ -3,31 +3,70 @@ import { getFirebaseDb } from "@/lib/firebase/client";
 import { basicTargets, localDay } from "@/lib/basic-flow";
 import type { FlowLane, VehicleFlow, WashType } from "@/types/domain";
 
+type ActiveConsumer = {data:(rows:VehicleFlow[])=>void; error:(error:Error)=>void};
+class ActiveFlowOverflowError extends Error {}
+type ActiveSource = {fresh:boolean;consumers:Set<ActiveConsumer>; rows:VehicleFlow[]|null; error:Error|null; stop:()=>void; close?:ReturnType<typeof setTimeout>};
+const activeSources = new Map<string,ActiveSource>();
+const activeKey = (day:string, session:string) => `${session}:${day}`;
+// The board and preparation share one bounded active query in the same session.
+export function subscribeActiveFlow(day:string, session:string, data:ActiveConsumer['data'], error:ActiveConsumer['error']) {
+  const key = activeKey(day,session);
+  let source = activeSources.get(key);
+  const consumer = {data,error};
+  if (!source) {
+    source = {fresh:false,consumers:new Set(),rows:null,error:null,stop:()=>{}};
+    activeSources.set(key,source);
+    const current = source;
+    const ref = collection(getFirebaseDb(), "vehiclesFlow");
+    current.stop = onSnapshot(query(ref, and(where("status", "==", "ativo"), or(
+      and(where("currentLane", "==", "preparacao_confirmada"), where("appointmentDate", "==", day)),
+      where("currentLane", "in", ["aguardando_servico", "em_servico", "orcamento_complementar", "aguardando_lavagem", "lavagem", "preparacao_entrega"]),
+    )), limit(301)), {includeMetadataChanges:true}, snapshot => {
+      current.fresh=!snapshot.metadata?.fromCache && !snapshot.metadata?.hasPendingWrites;
+      current.error = snapshot.size > 300 ? new ActiveFlowOverflowError("Mais de 300 veículos entre agendamentos de hoje e atendimentos em aberto. Revise os atendimentos pendentes; a lista foi bloqueada para não ficar incompleta.") : null;
+      current.rows = current.error ? null : snapshot.docs.map(d=>({...d.data(),id:d.id}) as VehicleFlow);
+      for (const listener of current.consumers) { if(current.error) listener.error(current.error); else listener.data(current.rows!); }
+    }, failure => { current.error=failure; current.rows=null; for(const listener of current.consumers) listener.error(failure); });
+  }
+  clearTimeout(source.close);
+  source.consumers.add(consumer);
+  if(source.error) error(source.error); else if(source.rows) data(source.rows);
+  const current = source;
+  return () => {
+    current.consumers.delete(consumer);
+    // Permit a route handoff in the same render cycle without reconnecting.
+    if(!current.consumers.size) current.close=setTimeout(()=>{
+      if(!current.consumers.size) { current.stop(); activeSources.delete(key); }
+    },0);
+  };
+}
+export function activeFlowForPreparation(session:string):VehicleFlow[] {
+  const source=activeSources.get(activeKey(localDay(),session));
+  if(typeof navigator!=='undefined' && navigator.onLine===false) throw new Error("Conecte-se à internet para conferir o fluxo antes de salvar.");
+  if(!source?.consumers.size || !source.rows || !source.fresh || source.error) throw new Error("Aguarde o carregamento dos chips ativos do Fluxo antes de salvar.");
+  return source.rows;
+}
+
 // Two bounded, non-overlapping subscriptions; no auxiliary collections or writes on load.
 export function subscribeBasicFlow(day: string, onData: (vehicles: VehicleFlow[]) => void, onError: (error: Error) => void, today = localDay()) {
   return createBasicFlowSubscription(day, onData, onError, today).stop;
 }
 
-export function createBasicFlowSubscription(day: string, onData: (vehicles: VehicleFlow[]) => void, onError: (error: Error) => void, today = localDay()) {
+export function createBasicFlowSubscription(day: string, onData: (vehicles: VehicleFlow[]) => void, onError: (error: Error) => void, today = localDay(), session = "") {
   const ref = collection(getFirebaseDb(), "vehiclesFlow");
   let active: VehicleFlow[] = [], delivered: VehicleFlow[] = [];
   let activeReady = false, deliveredReady = false, blocked = false;
-  let activeOverflow = false, deliveredOverflow = false;
-  const emit = () => { if (activeReady && deliveredReady && !blocked && !activeOverflow && !deliveredOverflow) onData([...active, ...delivered]); };
+  let deliveredOverflow = false;
+  const emit = () => { if (activeReady && deliveredReady && !blocked && !deliveredOverflow) onData([...active, ...delivered]); };
   let stopped = false, selectedDay = "", generation = 0;
   let stopDelivered: (() => void) | undefined;
   const fail = (error: Error) => { if (!stopped) { blocked = true; onError(error); } };
-  const stopActive = onSnapshot(query(ref, and(where("status", "==", "ativo"), or(
-    and(where("currentLane", "==", "preparacao_confirmada"), where("appointmentDate", "==", today)),
-    where("currentLane", "in", ["aguardando_servico", "em_servico", "orcamento_complementar", "aguardando_lavagem", "lavagem", "preparacao_entrega"]),
-  )), limit(301)), (snapshot) => {
+  const stopActive = subscribeActiveFlow(today,session, rows => {
     if (stopped) return;
-    activeOverflow = snapshot.size > 300;
-    if (activeOverflow) return onError(new Error("Mais de 300 veículos entre agendamentos de hoje e atendimentos em aberto. Revise os atendimentos pendentes; a lista foi bloqueada para não ficar incompleta."));
-    active = snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as VehicleFlow);
+    active = rows;
     activeReady = true;
     emit();
-  }, fail);
+  }, error=>{activeReady=false; if(error instanceof ActiveFlowOverflowError) onError(error); else fail(error);});
   function setDay(nextDay: string) {
     if (stopped || blocked || nextDay === selectedDay) return;
     selectedDay = nextDay;
