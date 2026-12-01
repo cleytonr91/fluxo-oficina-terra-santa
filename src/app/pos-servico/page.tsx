@@ -5,6 +5,7 @@ import * as XLSX from "xlsx";
 import { ProtectedPage } from "@/components/protected-page";
 import { useAuth } from "@/context/auth-context";
 import { isValidHgsiRecordStatus } from "@/lib/hgsi/record-status";
+import { campaignMonthForDateKey, isPostServiceCampaignClosed, postServiceCampaignPeriods } from "@/lib/post-service-campaign";
 import { listHgsiRecords, saveHgsiAnswers, saveHgsiRecords, savePostServiceTreatment } from "@/services/firestore";
 import { loadPostServiceMonth } from "@/services/post-service-month";
 import type { PostCaseType, PostServiceCase, VehicleFlow } from "@/types/domain";
@@ -12,12 +13,7 @@ import { hasSharedIdentity, itemIdentityKeys, postCaseIdentityKeys } from "./ide
 
 const consultants = ["Luan", "Rosangela", "Eliane"];
 const surveyGoal = 15;
-const campaignPeriods = [
-  { month: "2026-07", label: "Julho/2026", start: "2026-07-04", end: "2026-08-06" },
-  { month: "2026-08", label: "Agosto/2026", start: "2026-08-07", end: "2026-09-07" },
-  { month: "2026-09", label: "Setembro/2026", start: "2026-09-08", end: "2026-10-07" },
-  { month: "2026-10", label: "Outubro/2026", start: "2026-10-08", end: "2026-11-07" },
-];
+const campaignPeriods = postServiceCampaignPeriods;
 const finalizedAnswerFiles: Record<string, string> = {
   "2026-07": "Acompanhamento das Entrevistas - Pós Vendas - 13-08-2026 - 09-09-23.xls",
 };
@@ -129,14 +125,12 @@ function campaignMonthFromMatrix(matrix: unknown[][]) {
 }
 
 function isCampaignClosed(month: string) {
-  const period = campaignPeriods.find((item) => item.month === month);
-  return period ? period.end < dateKeyFromValue(new Date()) : false;
+  return isPostServiceCampaignClosed(month, dateKeyFromValue(new Date()));
 }
 
 function campaignMonthFromDateValue(value: unknown) {
   const dateKey = dateKeyFromValue(value);
-  const period = campaignPeriods.find((item) => dateKey && dateKey >= item.start && dateKey <= item.end);
-  return period?.month || monthFromValue(value);
+  return campaignMonthForDateKey(dateKey) || monthFromValue(value);
 }
 
 function currentCampaignMonth() {

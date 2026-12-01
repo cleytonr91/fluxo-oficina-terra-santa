@@ -3,6 +3,15 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const ts = require('typescript');
 
+function loadCampaignRules() {
+  const mod = { exports: {} };
+  const js = ts.transpileModule(fs.readFileSync('src/lib/post-service-campaign.ts', 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  }).outputText;
+  new Function('module', 'exports', js)(mod, mod.exports);
+  return mod.exports;
+}
+
 function setup() {
   const calls = [];
   const services = Object.fromEntries([
@@ -43,6 +52,19 @@ test('open month without configured campaign retains monthly vehicle query', asy
   assert.ok(s.calls.every(call => call[0] !== 'listHgsiRecords'));
 });
 
+test('November campaign remains active and selected through December 6', () => {
+  const rules = loadCampaignRules();
+  const november = rules.postServiceCampaignPeriods.find(period => period.month === '2026-11');
+  assert.deepEqual(november, {
+    month: '2026-11', label: 'Novembro/2026', start: '2026-11-08', end: '2026-12-06',
+  });
+  assert.equal(rules.campaignMonthForDateKey('2026-12-01'), '2026-11');
+  assert.equal(rules.campaignMonthForDateKey('2026-12-06'), '2026-11');
+  assert.equal(rules.campaignMonthForDateKey('2026-12-07'), '');
+  assert.equal(rules.isPostServiceCampaignClosed('2026-11', '2026-12-06'), false);
+  assert.equal(rules.isPostServiceCampaignClosed('2026-11', '2026-12-07'), true);
+});
+
 test('closed campaign UI hides operational funnel and old customer lists', () => {
   const source = fs.readFileSync('src/app/pos-servico/page.tsx', 'utf8');
   assert.match(source, /!campaignClosed && <section className="post-funnel-vertical"/);
@@ -71,6 +93,7 @@ test('closed month renders results without operational counts or funnel', () => 
     '@/components/protected-page': { ProtectedPage: ({ children }) => children },
     '@/context/auth-context': { useAuth: () => ({ profile: { name: 'Teste', role: 'admin' }, user: { uid: 'test' } }) },
     '@/lib/hgsi/record-status': compile('src/lib/hgsi/record-status.ts', {}),
+    '@/lib/post-service-campaign': loadCampaignRules(),
     '@/services/firestore': {}, '@/services/post-service-month': {},
     './identity': compile('src/app/pos-servico/identity.ts', {}),
   }).default;
