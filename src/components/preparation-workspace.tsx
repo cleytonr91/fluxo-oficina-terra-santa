@@ -26,9 +26,10 @@ function PreparationCard({value,role,warrantyAccess,campaigns,busy,onSave,onSend
   const [draft,setDraft]=useState(value),[section,setSection]=useState<Section>(warrantyAccess?"warranty":canPick(role)?"parts":"workshop"),[dirty,setDirty]=useState(false);
   function update(next:Preparation){setDraft(next);setDirty(true);onDirty(value.id,true);}
   const progress=preparationProgress(value);
+  const modelYear=value.parts.modelYear?.trim() || value.appointment.modelYear?.trim();
   const allowed=section==="workshop"?canPrepare(role)&&!value.sent:section==="warranty"?warrantyAccess:canPick(role);
   return <article className={`${styles.card} ${progress.complete?styles.completedCard:''}`}>
-    <header><label className={styles.check}><input type="checkbox" checked={selected} onChange={onSelect}/><strong>{value.appointment.time} · {value.appointment.client}</strong></label><b className={styles.plate}>{value.appointment.plate}</b><span>{value.appointment.model} · {value.appointment.service}</span><small>{value.appointment.chassi} · Consultor: {value.appointment.consultant}</small></header>
+    <header><label className={styles.check}><input type="checkbox" checked={selected} onChange={onSelect}/><strong>{value.appointment.time} · {value.appointment.client}</strong></label><b className={styles.plate}>{value.appointment.plate}</b><span>{value.appointment.model} · {modelYear ? `Ano/modelo: ${modelYear}` : "Ano não informado"} · {value.appointment.service}</span><small>{value.appointment.chassi} · Consultor: {value.appointment.consultant}</small></header>
     <div className={styles.status} aria-label="Andamento salvo da preparação">
       {([['workshop','Oficina'],['warranty','Garantia'],['parts','Peças']] as const).map(([key,label])=><span key={key} className={progress[key]?styles.done:styles.pending}>{progress[key]?'✓':'○'} {label}: {progress[key]?'concluída':key==='parts'&&value.partsVersion>0?'salva · falta conferir':key==='workshop'&&value.workshopVersion>0?'salva · falta técnico':'pendente'}</span>)}
       {progress.complete&&<strong className={styles.completeBadge}>✓ Preparação concluída</strong>}
