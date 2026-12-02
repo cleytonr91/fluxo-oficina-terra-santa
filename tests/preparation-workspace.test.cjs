@@ -12,3 +12,5 @@ test('import scope excludes other spreadsheets from cards and counters',()=>{con
 test('consultant with warranty permission can edit warranty without workshop or parts actions',()=>{const html=render('consultor',[p],null,true);assert.match(html,/Resultado da consulta/);assert.match(html,/Salvar garantia/);assert.doesNotMatch(html,/Salvar oficina|Salvar peças|Adicionar ao fluxo|Atualizar e gerar PDF/);});
 
 test('rescheduled chip remains visible under imported event scope',()=>{const next={...p,id:p.id+'-on-2026-11-20',appointment:{...p.appointment,id:p.id+'-on-2026-11-20'}};const html=render('chefe_oficina',[next],[p.id]);assert.match(html,/CLIENTE TESTE/);assert.match(html,/<b>1<\/b> agendamentos/);});
+
+test('saved no-parts status is visible and revision fields are not required',()=>{const noParts={...p,partsVersion:1,parts:{...p.parts,notRequired:true,ready:true,sourceVersion:domain.sourceVersion(p)}};const html=render('estoquista',[noParts]);assert.match(html,/Peças: não se aplica/);assert.match(html,/Não necessita separação de peças/);assert.doesNotMatch(html,/Plano do cardápio|Conferi a lista para separação/);});

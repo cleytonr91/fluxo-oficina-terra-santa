@@ -1,8 +1,10 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
-import { separationParts, pickingIssues, sourceVersion, type Preparation } from "./preparation-planning";
+import { separationParts, pickingIssues, partsNotApplicable, sourceVersion, type Preparation } from "./preparation-planning";
 
 export async function createPickingPdf(preparations: Preparation[]) {
   if (!preparations.length) throw new Error("Selecione ao menos um agendamento.");
+  preparations = preparations.filter(p => !partsNotApplicable(p));
+  if (!preparations.length) throw new Error("Os agendamentos selecionados não necessitam separação de peças.");
   const pdf = await PDFDocument.create();
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);

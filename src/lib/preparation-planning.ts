@@ -5,7 +5,7 @@ export type PickPart = { code: string; name: string; quantity: number; source: s
 export type Campaign = { id: string; code: string; name: string; kind: "campanha" | "recall"; tmo: string; parts: PickPart[]; active: boolean; version: number };
 export type WorkshopPreparation = { technician: string; roadTest: boolean; note: string; repairParts: PickPart[] };
 export type WarrantyPreparation = { status: "pendente" | "sem_pendencias" | "com_pendencias" | "garantia" | "recall"; note: string; campaigns: Campaign[]; parts?: PickPart[] };
-export type PartsPreparation = { apoloCode?: string; modelYear: string; planId: string; revision: number; revisionParts?: PickPart[]; plate?: string; chassi?: string; extraParts: PickPart[]; note: string; ready: boolean; sourceVersion: string };
+export type PartsPreparation = { notRequired?: boolean; apoloCode?: string; modelYear: string; planId: string; revision: number; revisionParts?: PickPart[]; plate?: string; chassi?: string; extraParts: PickPart[]; note: string; ready: boolean; sourceVersion: string };
 export type Preparation = {
   id: string; date: string; appointment: Appointment; sourceFile: string;
   workshop: WorkshopPreparation; warranty: WarrantyPreparation; parts: PartsPreparation;
@@ -39,6 +39,7 @@ export function separationParts(p: Preparation): PickPart[] {
   return [...result.values()];
 }
 export function pickingIssues(p: Preparation): string[] {
+  if (p.parts.notRequired) return separationParts(p).length ? ["Há peças indicadas. Retire os itens ou desmarque Não necessita separação de peças."] : [];
   const issues: string[]=[];
   if (!p.parts.modelYear.trim()) issues.push("Informe o ano/modelo.");
   if (!p.appointment.client.trim() || !(p.parts.plate ?? p.appointment.plate).trim() || (p.parts.plate ?? p.appointment.plate).startsWith("SEMPLACA") || !(p.parts.chassi ?? p.appointment.chassi).trim()) issues.push("Confira nome, placa e chassi do agendamento.");
@@ -86,4 +87,8 @@ export function preparationProgress(p: Preparation) {
   const warranty = p.warrantyVersion > 0 && p.warranty.status !== "pendente";
   const parts = p.partsVersion > 0 && p.parts.ready && p.parts.sourceVersion === sourceVersion(p) && pickingIssues(p).length === 0;
   return { workshop, warranty, parts, complete: workshop && warranty && parts };
+}
+
+export function partsNotApplicable(p: Preparation): boolean {
+  return p.parts.notRequired === true && preparationProgress(p).parts;
 }
