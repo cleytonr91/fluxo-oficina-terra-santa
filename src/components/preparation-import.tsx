@@ -5,7 +5,7 @@ import { LIMITED_OPERATION } from "@/lib/limited-operation";
 import { saveBasicPreparedVehicle } from "@/services/basic-preparation";
 import styles from "./preparation-import.module.css";
 import { preparationId } from "@/lib/preparation-id";
-import * as XLSX from "xlsx";
+import { readPreparationRows } from "@/lib/preparation-file";
 import { useAuth } from "@/context/auth-context";
 import { findVehicleFlowConflict, savePreparedVehicle, subscribePartOrdersByStatuses, subscribeVehicleFlowsByIds, subscribeVehicleFlowsForPreparation } from "@/services/firestore";
 import type { FlowLane, PartOrder, PartOrderStatus, VehicleFlow } from "@/types/domain";
@@ -431,15 +431,7 @@ export function PreparationImport() {
     if (!file) return;
 
     try {
-      const buffer = await file.arrayBuffer();
-      const workbook = XLSX.read(buffer, { type: "array", cellDates: true });
-      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json<unknown[]>(firstSheet, {
-        header: 1,
-        defval: "",
-        raw: false,
-      });
-      const parsed = parseAgendaRows(rows);
+      const parsed = parseAgendaRows(await readPreparationRows(file));
       const firstDate = parsed.find((item) => item.date)?.date ?? "";
 
       setState({
@@ -558,7 +550,7 @@ export function PreparationImport() {
         <div className="panel-body stack">
           <p>Importe a agenda, confira os atendimentos e distribua os serviços antes de adicionar ao fluxo.</p>
           <div className={styles.filters}>
-            <label className="field"><span>Agenda (.xls ou .xlsx)</span><input type="file" accept=".xls,.xlsx" disabled={Boolean(savingId)} onChange={handleFile} /></label>
+            <label className="field"><span>Agenda (.pdf, .xls ou .xlsx)</span><input type="file" accept=".pdf,.xls,.xlsx" disabled={Boolean(savingId)} onChange={handleFile} /></label>
             <label className="field"><span>Data da preparação</span><input type="date" value={selectedDate} disabled={Boolean(savingId)} onChange={(event) => { setSelectedDate(event.target.value); setDateConfirmed(false); }} /></label>
             <button type="button" className="primary-btn fit-btn" disabled={!selectedDate || Boolean(savingId)} onClick={() => setDateConfirmed(true)}>{dateConfirmed ? "Data confirmada" : "Confirmar data"}</button>
           </div>
@@ -621,9 +613,9 @@ export function PreparationImport() {
                 horário, serviço, chassi, telefone e observações.
               </span>
               <label className="file-button">
-                <input accept=".xls,.xlsx" type="file" onChange={handleFile} />
+                <input accept=".pdf,.xls,.xlsx" type="file" onChange={handleFile} />
                 <strong>Adicionar arquivo do agendamento</strong>
-                <span>.xls ou .xlsx</span>
+                <span>.pdf, .xls ou .xlsx</span>
               </label>
               {state.fileName && <span className="import-file-name">{state.fileName}</span>}
               {state.error && <span className="import-error">{state.error}</span>}
