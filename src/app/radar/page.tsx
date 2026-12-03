@@ -409,24 +409,22 @@ const channelDefinitions: Array<Omit<ChannelRevenue, "total">> = [
 
 const openServiceOrderSnapshots: Record<string, OpenServiceOrder[]> = {
   "2026-11": [
-    { code: "A2", description: "Acessório showroom", nature: "E", category: "Acessórios", total: 23553.54, quantity: 7 },
-    { code: "AC", description: "Acessórios cortesia", nature: "E", category: "Acessórios", total: 10959.2, quantity: 7 },
-    { code: "DC", description: "Débito cortesia", nature: "I", category: "Interna", total: 6286.5, quantity: 11 },
-    { code: "DI", description: "Débito interno", nature: "I", category: "Interna", total: 20715.94, quantity: 16 },
-    { code: "EC", description: "Embelezamento cortesia", nature: "E", category: "Interna", total: 18887.67, quantity: 62 },
-    { code: "EO", description: "Embelezamento oficina", nature: "E", category: "Embelezamento", total: 2314.28, quantity: 9 },
-    { code: "ES", description: "Embelezamento seminovos", nature: "E", category: "Embelezamento", total: 400, quantity: 2 },
-    { code: "IA", description: "Interno acessórios", nature: "I", category: "Interna", total: 1775.65, quantity: 7 },
-    { code: "IE", description: "Interno embelezamento", nature: "I", category: "Interna", total: 2400, quantity: 7 },
-    { code: "S2", description: "Funilaria e pintura", nature: "E", category: "Funilaria", total: 53817.68, quantity: 9 },
+    { code: "AC", description: "Acessórios cortesia", nature: "E", category: "Acessórios", total: 10510.34, quantity: 5 },
+    { code: "DC", description: "Débito cortesia", nature: "I", category: "Interna", total: 5294.66, quantity: 5 },
+    { code: "DI", description: "Débito interno", nature: "I", category: "Interna", total: 19456.08, quantity: 15 },
+    { code: "EC", description: "Embelezamento cortesia", nature: "E", category: "Interna", total: 4289.67, quantity: 11 },
+    { code: "EO", description: "Embelezamento oficina", nature: "E", category: "Embelezamento", total: 300, quantity: 5 },
+    { code: "ES", description: "Embelezamento seminovos", nature: "E", category: "Embelezamento", total: 200, quantity: 1 },
+    { code: "IA", description: "Interno acessórios", nature: "I", category: "Interna", total: 1898.73, quantity: 6 },
+    { code: "IE", description: "Interno embelezamento", nature: "I", category: "Interna", total: 600, quantity: 4 },
+    { code: "S2", description: "Funilaria e pintura", nature: "E", category: "Funilaria", total: 58588.07, quantity: 9 },
     { code: "S3", description: "Mecânica", nature: "E", category: "Outros", total: 4194.41, quantity: 2 },
-    { code: "V2", description: "Garantia", nature: "G", category: "Garantia", total: 37434.96, quantity: 18 },
-    { code: "V3", description: "1ª revisão gratuita de 10.000 km", nature: "G", category: "Revisão", total: 1718.01, quantity: 11 },
-    { code: "V4", description: "2ª revisão gratuita de 20.000 km", nature: "G", category: "Garantia", total: 0, quantity: 1 },
-    { code: "V5", description: "Revisão periódica HMB", nature: "E", category: "Revisão", total: 27970.2, quantity: 83 },
-    { code: "V6", description: "Expresso", nature: "E", category: "Outros", total: 17517.64, quantity: 63 },
-    { code: "V7", description: "Recall", nature: "G", category: "Garantia", total: 354.73, quantity: 19 },
-    { code: "V8", description: "Campanha", nature: "G", category: "Garantia", total: 3369.47, quantity: 23 },
+    { code: "V2", description: "Garantia", nature: "G", category: "Garantia", total: 8433.1, quantity: 5 },
+    { code: "V3", description: "1ª revisão gratuita de 10.000 km", nature: "G", category: "Revisão", total: 0, quantity: 2 },
+    { code: "V5", description: "Revisão periódica HMB", nature: "E", category: "Revisão", total: 8541.62, quantity: 34 },
+    { code: "V6", description: "Expresso", nature: "E", category: "Outros", total: 7535.09, quantity: 32 },
+    { code: "V7", description: "Recall", nature: "G", category: "Garantia", total: 0, quantity: 8 },
+    { code: "V8", description: "Campanha", nature: "G", category: "Garantia", total: 20604.01, quantity: 1 },
   ],
   "2026-10": [
     { code: "A2", description: "Acessório showroom", nature: "E", category: "Acessórios", total: 25545, quantity: 5 },
@@ -601,24 +599,25 @@ const consultantServicePerformance: Record<string, ConsultantServicePerformance[
     {
       id: "295",
       name: "Eliane Ribeiro",
-      revisions: 146,
+      revisions: 160,
       revisionSales: 11894.65,
-      additionalSales: 36859.99,
-      beautySales: 17870,
+      additionalSales: 38113.99,
+      beautySales: 20490,
       details: [
         { category: "Adicionais", tmo: "A-HMB", service: "Alinhamento", quantity: 2, amount: 302 },
-        { category: "Adicionais", tmo: "AB-HMB", service: "Alinhamento e balanceamento", quantity: 56, amount: 12100.95 },
+        { category: "Adicionais", tmo: "AB-HMB", service: "Alinhamento e balanceamento", quantity: 58, amount: 12564.95 },
         { category: "Adicionais", tmo: "DIE-HMB", service: "Descarbonização", quantity: 9, amount: 3980 },
         { category: "Adicionais", tmo: "FF-HMB", service: "Substituição e limpeza do fluido de freio", quantity: 11, amount: 2820 },
         { category: "Adicionais", tmo: "HG-HMB", service: "Higienização / sanitização do ar", quantity: 14, amount: 1640 },
-        { category: "Adicionais", tmo: "LCE-HMB", service: "Limpeza de caixa evaporadora", quantity: 50, amount: 12407.04 },
+        { category: "Adicionais", tmo: "LCE-HMB", service: "Limpeza de caixa evaporadora", quantity: 53, amount: 13197.04 },
         { category: "Adicionais", tmo: "LL-HMB", service: "Limpeza e lubrificação das lonas de freio", quantity: 5, amount: 1520 },
         { category: "Adicionais", tmo: "PFD-HMB", service: "Substituição das pastilhas de freio dianteiras", quantity: 3, amount: 600 },
         { category: "Adicionais", tmo: "SV-HMB", service: "Substituição das velas", quantity: 9, amount: 1490 },
         { category: "Embelezamento", tmo: "CC-HMB-PCBG20", service: "Película pro carbono G20", quantity: 1, amount: 500 },
-        { category: "Embelezamento", tmo: "EST01", service: "Lavagem de motor verniz", quantity: 58, amount: 8600 },
-        { category: "Embelezamento", tmo: "EST05", service: "Lavagem dos bancos e hidratação", quantity: 13, amount: 4030 },
-        { category: "Embelezamento", tmo: "EST06", service: "Vitrificação da pintura", quantity: 2, amount: 1350 },
+        { category: "Embelezamento", tmo: "EST01", service: "Lavagem de motor verniz", quantity: 62, amount: 9120 },
+        { category: "Embelezamento", tmo: "EST03", service: "Lavagem dos bancos", quantity: 2, amount: 600 },
+        { category: "Embelezamento", tmo: "EST05", service: "Lavagem dos bancos e hidratação", quantity: 15, amount: 4530 },
+        { category: "Embelezamento", tmo: "EST06", service: "Vitrificação da pintura", quantity: 3, amount: 2350 },
         { category: "Embelezamento", tmo: "EST12", service: "Lavagem simples + aspiração", quantity: 33, amount: 2240 },
         { category: "Embelezamento", tmo: "EST26", service: "Polimento", quantity: 2, amount: 1150 },
       ],
@@ -626,26 +625,26 @@ const consultantServicePerformance: Record<string, ConsultantServicePerformance[
     {
       id: "1395",
       name: "Rosangela Soares",
-      revisions: 57,
+      revisions: 78,
       revisionSales: 0,
-      additionalSales: 12323.03,
-      beautySales: 11130,
+      additionalSales: 18242.26,
+      beautySales: 13650,
       details: [
-        { category: "Adicionais", tmo: "AB-HMB", service: "Alinhamento e balanceamento", quantity: 17, amount: 3711 },
-        { category: "Adicionais", tmo: "DIE-HMB", service: "Descarbonização", quantity: 4, amount: 1800 },
-        { category: "Adicionais", tmo: "FF-HMB", service: "Substituição e limpeza do fluido de freio", quantity: 5, amount: 1220.5 },
-        { category: "Adicionais", tmo: "HG-HMB", service: "Higienização / sanitização do ar", quantity: 16, amount: 2370 },
-        { category: "Adicionais", tmo: "LCE-HMB", service: "Limpeza de caixa evaporadora", quantity: 15, amount: 1504.76 },
-        { category: "Adicionais", tmo: "LL-HMB", service: "Limpeza e lubrificação das lonas de freio", quantity: 2, amount: 526.77 },
-        { category: "Adicionais", tmo: "PFD-HMB", service: "Substituição das pastilhas de freio dianteiras", quantity: 2, amount: 450 },
-        { category: "Adicionais", tmo: "SC-HMB", service: "Substituição das correias", quantity: 1, amount: 180 },
-        { category: "Adicionais", tmo: "SV-HMB", service: "Substituição das velas", quantity: 3, amount: 560 },
+        { category: "Adicionais", tmo: "AB-HMB", service: "Alinhamento e balanceamento", quantity: 23, amount: 4762.2 },
+        { category: "Adicionais", tmo: "DIE-HMB", service: "Descarbonização", quantity: 7, amount: 3150 },
+        { category: "Adicionais", tmo: "FF-HMB", service: "Substituição e limpeza do fluido de freio", quantity: 7, amount: 1780.5 },
+        { category: "Adicionais", tmo: "HG-HMB", service: "Higienização / sanitização do ar", quantity: 22, amount: 3453.03 },
+        { category: "Adicionais", tmo: "LCE-HMB", service: "Limpeza de caixa evaporadora", quantity: 19, amount: 1884.76 },
+        { category: "Adicionais", tmo: "LL-HMB", service: "Limpeza e lubrificação das lonas de freio", quantity: 3, amount: 856.77 },
+        { category: "Adicionais", tmo: "PFD-HMB", service: "Substituição das pastilhas de freio dianteiras", quantity: 3, amount: 710 },
+        { category: "Adicionais", tmo: "SC-HMB", service: "Substituição das correias", quantity: 2, amount: 433 },
+        { category: "Adicionais", tmo: "SV-HMB", service: "Substituição das velas", quantity: 6, amount: 1212 },
         { category: "Embelezamento", tmo: "CC-HMB-PTPBG35", service: "Película térmica para-brisa G35", quantity: 2, amount: 300 },
-        { category: "Embelezamento", tmo: "EST01", service: "Lavagem de motor verniz", quantity: 32, amount: 5000 },
+        { category: "Embelezamento", tmo: "EST01", service: "Lavagem de motor verniz", quantity: 39, amount: 6030 },
         { category: "Embelezamento", tmo: "EST03", service: "Lavagem dos bancos", quantity: 7, amount: 2760 },
-        { category: "Embelezamento", tmo: "EST05", service: "Lavagem dos bancos e hidratação", quantity: 5, amount: 1600 },
-        { category: "Embelezamento", tmo: "EST06", service: "Vitrificação da pintura", quantity: 1, amount: 1000 },
-        { category: "Embelezamento", tmo: "EST12", service: "Lavagem simples + aspiração", quantity: 7, amount: 470 },
+        { category: "Embelezamento", tmo: "EST05", service: "Lavagem dos bancos e hidratação", quantity: 6, amount: 1900 },
+        { category: "Embelezamento", tmo: "EST06", service: "Vitrificação da pintura", quantity: 2, amount: 2000 },
+        { category: "Embelezamento", tmo: "EST12", service: "Lavagem simples + aspiração", quantity: 10, amount: 660 },
       ],
     },
   ],
@@ -1007,8 +1006,26 @@ export default function FarolGerencialPage() {
   const [observationCommentDraft, setObservationCommentDraft] = useState("");
   const [savingObservation, setSavingObservation] = useState("");
   const [activeDailyResult, setActiveDailyResult] = useState(false);
+  const [expandedDay, setExpandedDay] = useState<DailyResult | null>(null);
+  const dayTriggerRef = useRef<HTMLElement | null>(null);
   const [dailyResultDraft, setDailyResultDraft] = useState({ day: 1, revision: "", revisionCount: "", generalMechanics: "", alignmentBalancing: "", beauty: "" });
   const [savingDailyResult, setSavingDailyResult] = useState(false);
+  useEffect(() => {
+    if (!expandedDay) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setExpandedDay(null);
+        dayTriggerRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [expandedDay]);
+
+  function closeExpandedDay() {
+    setExpandedDay(null);
+    dayTriggerRef.current?.focus();
+  }
   const [activeRevenueEntry, setActiveRevenueEntry] = useState(false);
   const [revenueDraft, setRevenueDraft] = useState({ month: "", parts: "", services: "" });
   const [savingRevenueEntry, setSavingRevenueEntry] = useState(false);
@@ -1661,7 +1678,7 @@ export default function FarolGerencialPage() {
               {dailyRowsByHalf.map((dailyRow, rowIndex) => (
                 <div className="farol-daily-row" key={`${selectedMonth}-row-${rowIndex}`}>
                   {dailyRow.map((row) => (
-                    <article key={row.day} className={`farol-day-card ${row.special ? `row-${row.special}` : ""}`}>
+                    <article key={row.day} role="button" tabIndex={0} aria-label={`Ampliar resultado de ${row.day}`} aria-haspopup="dialog" onClick={(event) => { dayTriggerRef.current = event.currentTarget; setExpandedDay(row); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); dayTriggerRef.current = event.currentTarget; setExpandedDay(row); } }} className={`farol-day-card farol-day-card-interactive ${row.special ? `row-${row.special}` : ""}`}>
                       <div className="farol-day-head"><strong>{row.day}</strong><i aria-hidden="true">|</i><span>{row.weekDay}</span>{row.operationalLabel ? <><i aria-hidden="true">|</i><b title={row.operationalLabel}>{row.operationalLabel}</b></> : row.revisionCount !== null && row.revisionCount !== undefined && <><i aria-hidden="true">|</i><b>REV {row.revisionCount}</b></>}</div>
                       <div className="farol-day-lines">
                         <div><span>OP</span><strong className={row.shopDone !== null && row.shopDone >= row.shopGoal ? "good-text" : row.shopDone === null ? "" : "bad-text"}>{formatCurrency(row.shopDone)}</strong><em>M {formatCurrency(row.shopGoal)}</em><small title={row.revisionPreviousYear ? `${row.revisionPreviousYear} revisões no ano anterior` : undefined}>AA {formatCurrency(row.shopPreviousYear ?? null)}</small></div>
@@ -1674,6 +1691,34 @@ export default function FarolGerencialPage() {
             </div>
           </div>}
         </section>
+
+        {expandedDay && (
+          <div className="farol-report-modal-backdrop" role="presentation" onClick={closeExpandedDay} data-html2canvas-ignore="true" data-pdf-hide="true">
+            <section className="farol-report-modal farol-expanded-day" role="dialog" aria-modal="true" aria-labelledby="expanded-day-title" onClick={(event) => event.stopPropagation()}>
+              <div className="farol-report-modal-head">
+                <div><span>Resultado diário</span><h2 id="expanded-day-title">{expandedDay.day} · {expandedDay.weekDay}</h2></div>
+                <button type="button" autoFocus onClick={closeExpandedDay} aria-label="Fechar resultado ampliado">×</button>
+              </div>
+              {expandedDay.operationalLabel && <p className="farol-expanded-day-note">{expandedDay.operationalLabel}</p>}
+              {expandedDay.revisionCount != null && <p className="farol-expanded-day-note">Revisões: <strong>{expandedDay.revisionCount}</strong></p>}
+              <div className="farol-expanded-day-sections">
+                {[
+                  { label: "Oficina produtiva", done: expandedDay.shopDone, goal: expandedDay.shopGoal, previous: expandedDay.shopPreviousYear },
+                  { label: "Embelezamento", done: expandedDay.beautyDone, goal: expandedDay.beautyGoal, previous: expandedDay.beautyPreviousYear },
+                ].map((item) => (
+                  <div key={item.label} className="farol-expanded-day-section">
+                    <h3>{item.label}</h3>
+                    <dl>
+                      <div><dt>Realizado</dt><dd className={item.done === null ? "" : item.done >= item.goal ? "good-text" : "bad-text"}>{formatCurrency(item.done)}</dd></div>
+                      <div><dt>Meta</dt><dd>{formatCurrency(item.goal)}</dd></div>
+                      <div><dt>Ano anterior</dt><dd>{formatCurrency(item.previous ?? null)}</dd></div>
+                    </dl>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
 
         <section className="panel farol-table-panel" data-farol-pdf-report="counter">
           <div className="panel-head farol-report-head tone-counter">

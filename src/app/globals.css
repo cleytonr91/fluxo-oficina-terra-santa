@@ -957,6 +957,19 @@
   padding: 7px;
 }
 
+.farol-day-card-interactive { cursor: pointer; }
+.farol-day-card-interactive:hover { box-shadow: 0 3px 10px rgb(25 70 48 / 18%); }
+.farol-day-card-interactive:focus-visible { outline: 3px solid #287d59; outline-offset: 2px; }
+.farol-expanded-day { max-width: 520px; width: min(94vw, 520px); }
+.farol-expanded-day-note { color: #52615b; font-size: 1rem; margin: 8px 0; }
+.farol-expanded-day-sections { display: grid; gap: 12px; margin-top: 16px; }
+.farol-expanded-day-section { background: #f5f8f5; border: 1px solid #dce4dd; border-radius: 8px; padding: 14px; }
+.farol-expanded-day-section h3 { color: #243f32; font-size: 1rem; margin: 0 0 10px; }
+.farol-expanded-day-section dl { display: grid; gap: 9px; margin: 0; }
+.farol-expanded-day-section dl div { align-items: baseline; display: flex; gap: 12px; justify-content: space-between; }
+.farol-expanded-day-section dt { color: #52615b; font-size: .9rem; }
+.farol-expanded-day-section dd { font-size: 1.05rem; font-weight: 800; margin: 0; text-align: right; }
+
 .farol-day-head {
   display: flex;
   align-items: center;
