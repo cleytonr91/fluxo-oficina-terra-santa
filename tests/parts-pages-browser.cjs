@@ -9,7 +9,7 @@ const sources=new Map(),mocks={
  '@/lib/hyundai-parts-catalog':`exports.parseHyundaiPartsCatalog=()=>[];`,
  'pdfjs-dist/legacy/build/pdf.mjs':`module.exports={};`,
  '@/services/parts-pages':`exports.loadPartById=async()=>undefined;exports.loadPartsVehicle=async()=>undefined;exports.searchPartOrders=async()=>({orders:[],vehicles:[],vehiclesWithoutOrder:[]});
- exports.loadPartsPage=async(scope,cursor)=>{window.counts.reads++;await new Promise(resolve=>setTimeout(resolve,20));const firstStatus=scope==='active'?'pedido_realizado':'disponivel';return{orders:[{id:cursor?'three':'one',vehicleFlowId:'',clientName:cursor?'TERCEIRO TESTE':'CLIENTE ALFA',plate:'ABC1D23',orderStatus:firstStatus,trackingState:'active',parts:[{id:'p',partReference:'REF',partDescription:'PECA TESTE'}],createdAt:'2026-09-20T10:00:00Z'},...(!cursor?[{id:'two',vehicleFlowId:'',clientName:'CLIENTE BETA',plate:'DEF4G56',orderStatus:'disponivel',trackingState:'active',parts:[{id:'p2',partReference:'REF2',partDescription:'PECA BETA'}]}]:[])],vehicles:[],cursor:cursor?undefined:'next'};};`,
+ exports.loadPartsPage=async(scope,cursor)=>{window.counts.reads++;await new Promise(resolve=>setTimeout(resolve,20));const firstStatus=scope==='active'?'pedido_realizado':'disponivel';return{orders:[{id:cursor?'three':'one',vehicleFlowId:'',clientName:cursor?'TERCEIRO TESTE':'CLIENTE ALFA',plate:'ABC1D23',orderStatus:firstStatus,trackingState:'active',parts:[{id:'p',partReference:'REF',partDescription:'PECA TESTE'}],orderNumber:'25001',orderDate:'2026-09-21',createdAt:'2026-09-20T10:00:00Z'},...(!cursor?[{id:'two',vehicleFlowId:'',clientName:'CLIENTE BETA',plate:'DEF4G56',orderStatus:'disponivel',trackingState:'active',parts:[{id:'p2',partReference:'REF2',partDescription:'PECA BETA'}]}]:[])],vehicles:[],cursor:cursor?undefined:'next'};};`,
 };
 function bundle(file){
  const id=path.relative(root,file).replaceAll('\\','/');if(sources.has(id))return id;sources.set(id,'');
@@ -39,6 +39,11 @@ async function main(){
   const orderList=name==='pecas'?page.getByRole('heading',{name:'Acompanhamento dos pedidos'}).locator('..').locator('..'):page;
   await orderList.getByText('CLIENTE ALFA',{exact:true}).first().waitFor();
   if(name==='pecas')await orderList.getByText('CLIENTE BETA',{exact:true}).first().waitFor({state:'detached'});
+  if(name==='pecas'){
+   const history=orderList.locator('.parts-order-timeline').first();assert.equal(await history.getAttribute('open'),null);
+   await history.locator('summary').click();await history.getByText('Pedido Mobis',{exact:true}).waitFor();assert.notEqual(await history.getAttribute('open'),null);
+   await page.screenshot({path:path.join(output,name+'-'+label+'-timeline-expanded.png'),fullPage:true});
+  }
   await page.locator('input[type=search]:visible').first().fill(name==='pecas'?'BETA':'ALFA');
   await orderList.getByText('CLIENTE ALFA',{exact:true}).first().waitFor();assert.equal(await page.evaluate(()=>window.counts.reads),1);
   await page.getByRole('button',{name:'Pesquisar',exact:true}).first().click();

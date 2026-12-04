@@ -57,3 +57,20 @@ test('saving the same order or scheduling action again performs no extra writes'
  data={...data,orderStatus:'cancelado'};
  await assert.rejects(()=>api.registerPartSchedulingAction(action),/disponível/);assert.equal(writes,2);
 });
+test('first invoice and availability actions keep their original timeline timestamps',async()=>{
+ let data={orderStatus:'pedido_realizado',trackingState:'active',invoiceNumber:''},writes=0;
+ const api=load('src/services/firestore.ts',{
+  '@/lib/limited-operation':{LIMITED_OPERATION:true},'@/services/parts-catalog-cache':{},
+  '@/lib/firebase/client':{getFirebaseDb:()=>({})},'@/lib/firebase/collections':{collections:{partOrders:'partOrders'}},
+  'firebase/firestore':{collection:(_,name)=>name,doc:()=> 'order',getDoc:async()=>({exists:()=>true,data:()=>data}),
+   serverTimestamp:()=> 'TIME',setDoc:async(_,value)=>{writes++;data={...data,...value};},deleteField:()=>undefined,arrayUnion:x=>[x],
+  }
+ });
+ const base={orderId:'test',vehicleFlowId:'vehicle',plate:'ABC1D23',parts:[{id:'1',partReference:'REF',partDescription:'Teste'}],updatedBy:'Cleyton'};
+ await api.updatePartOrder({...base,orderStatus:'em_transito',invoiceNumber:'1554899'});
+ assert.equal(writes,1);assert.equal(data.invoiceRegisteredAt,'TIME');assert.equal(data.invoiceRegisteredBy,'Cleyton');
+ await api.updatePartOrder({...base,orderStatus:'em_transito',invoiceNumber:'1554899'});assert.equal(writes,1);
+ await api.updatePartOrder({...base,orderStatus:'disponivel',invoiceNumber:'1554899'});
+ assert.equal(writes,2);assert.equal(data.availableAt,'TIME');assert.equal(data.availableBy,'Cleyton');
+ await api.updatePartOrder({...base,orderStatus:'disponivel',invoiceNumber:'1554899'});assert.equal(writes,2);
+});

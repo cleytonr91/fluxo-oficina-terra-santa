@@ -9,6 +9,7 @@ import { createStandalonePartOrder, replaceHyundaiPartsCatalog, updatePartOrder 
 import { usePartsPage } from "@/components/use-parts-page";
 import { loadPartById, loadPartsPage, searchPartOrders, type PartsScope } from "@/services/parts-pages";
 import { parseHyundaiPartsCatalog } from "@/lib/hyundai-parts-catalog";
+import { buildPartTimeline } from "@/lib/parts-timeline";
 import type { PartOrder, PartOrderItem, PartOrderKind, PartOrderSource, PartOrderStatus, VehicleFlow } from "@/types/domain";
 
 type PartOrderFormFields = {
@@ -192,6 +193,62 @@ function formatTimestampDate(value: unknown) {
     month: "2-digit",
     year: "numeric",
   }).format(date);
+}
+
+function formatTimelineDate(value?: string) {
+  if (!value) return "Data não registrada";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(value);
+  const date = toDate(value);
+  if (!date) return "Data não registrada";
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function PartsOrderTimeline({ order, vehicle }: { order: PartOrder; vehicle?: VehicleFlow }) {
+  const timeline = buildPartTimeline(order, vehicle);
+  const registeredSteps = timeline.steps.filter((step) => step.state === "done").length;
+  const durationLabel = `${timeline.durationDays} ${timeline.durationDays === 1 ? "dia" : "dias"}`;
+
+  return (
+    <details className="parts-order-timeline">
+      <summary>
+        <span className="parts-timeline-summary-copy">
+          <strong>Histórico do pedido</strong>
+          <small>
+            {timeline.cancelled
+              ? "Processo cancelado"
+              : timeline.completed
+                ? "Processo concluído"
+                : `Etapa atual: ${timeline.currentLabel}`}
+            {` · ${registeredSteps} de ${timeline.steps.length} etapas registradas`}
+          </small>
+        </span>
+        <span className={`parts-timeline-duration ${timeline.completed ? "complete" : timeline.cancelled ? "cancelled" : ""}`}>
+          {durationLabel} {timeline.completed ? "no processo" : timeline.cancelled ? "até o cancelamento" : "em andamento"}
+        </span>
+        <span className="parts-timeline-toggle">
+          <span className="parts-timeline-show">Ver histórico</span>
+          <span className="parts-timeline-hide">Ocultar histórico</span>
+        </span>
+      </summary>
+      <div className="parts-timeline-track">
+        {timeline.steps.map((step, index) => (
+          <div key={step.id} className={`parts-timeline-step ${step.state}`}>
+            <span className="parts-timeline-marker" aria-hidden="true">{step.state === "done" ? "✓" : index + 1}</span>
+            <strong>{step.label}</strong>
+            <span>{step.at ? formatTimelineDate(step.at) : step.state === "missing" ? "Data não registrada" : "Pendente"}</span>
+            {step.actor && <small>{step.actor}</small>}
+            <small>{step.detail}</small>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
 }
 
 function formatActionSignature(actionBy: string | undefined, value: unknown, fallback = "Operador") {
@@ -879,6 +936,9 @@ export default function PecasPage() {
       });
 
       const updatedBy = profile?.name ?? user?.email ?? user?.uid;
+      const updatedAt = new Date().toISOString();
+      const firstInvoiceRegistration = Boolean(form.invoiceNumber.trim()) && !Boolean(order.invoiceNumber?.trim());
+      const firstAvailability = ["disponivel", "disponivel_execucao"].includes(nextOrderStatus) && !order.availableAt;
       const updatedOrder: PartOrder = {
         ...order,
         parts: validParts.map((part, index) => ({
@@ -891,16 +951,20 @@ export default function PecasPage() {
         customerId: form.customerId,
         orderKind: form.orderKind || undefined,
         orderStatus: nextOrderStatus,
-        orderStatusUpdatedAt: effectiveOrderStatus(order) !== nextOrderStatus ? new Date().toISOString() : order.orderStatusUpdatedAt,
+        orderStatusUpdatedAt: effectiveOrderStatus(order) !== nextOrderStatus ? updatedAt : order.orderStatusUpdatedAt,
         orderSource: form.orderSource || undefined,
         orderNumber: form.orderNumber,
         orderVor: form.orderVor,
         orderDate: form.orderDate,
         invoiceNumber: form.invoiceNumber,
+        invoiceRegisteredAt: firstInvoiceRegistration ? updatedAt : order.invoiceRegisteredAt,
+        invoiceRegisteredBy: firstInvoiceRegistration ? updatedBy : order.invoiceRegisteredBy,
+        availableAt: firstAvailability ? updatedAt : order.availableAt,
+        availableBy: firstAvailability ? updatedBy : order.availableBy,
         expectedArrivalDate: form.expectedArrivalDate,
         cancellationReason: form.cancellationReason,
         updatedBy,
-        updatedAt: new Date().toISOString(),
+        updatedAt,
       };
 
       setOrders((current) => current.some((item) => item.id === order.id)
@@ -992,6 +1056,9 @@ export default function PecasPage() {
     setMobisActionFeedback(null);
 
     try {
+      const updatedAt = new Date().toISOString();
+      const updatedBy = profile?.name ?? user?.email ?? user?.uid;
+      const nextInvoiceNumber = mobisReceipt.invoiceNumber || form.invoiceNumber;
       await updatePartOrder({
         orderId: order.id,
         vehicleFlowId: order.vehicleFlowId,
@@ -1007,10 +1074,10 @@ export default function PecasPage() {
         orderNumber: form.orderNumber || match.item.mobisOrder,
         orderVor: form.orderVor,
         orderDate: form.orderDate,
-        invoiceNumber: mobisReceipt.invoiceNumber || form.invoiceNumber,
+        invoiceNumber: nextInvoiceNumber,
         expectedArrivalDate: form.expectedArrivalDate,
         cancellationReason: form.cancellationReason,
-        updatedBy: profile?.name ?? user?.email ?? user?.uid,
+        updatedBy,
       });
 
       setOrders((current) => current.map((item) => (
@@ -1018,12 +1085,16 @@ export default function PecasPage() {
           ? {
               ...item,
               orderStatus: availabilityStatus,
-              orderStatusUpdatedAt: effectiveOrderStatus(item) !== availabilityStatus ? new Date().toISOString() : item.orderStatusUpdatedAt,
+              orderStatusUpdatedAt: effectiveOrderStatus(item) !== availabilityStatus ? updatedAt : item.orderStatusUpdatedAt,
               orderSource: form.orderSource || "mobis",
               orderNumber: form.orderNumber || match.item.mobisOrder,
-              invoiceNumber: mobisReceipt.invoiceNumber || form.invoiceNumber,
-              updatedBy: profile?.name ?? user?.email ?? user?.uid,
-              updatedAt: new Date().toISOString(),
+              invoiceNumber: nextInvoiceNumber,
+              invoiceRegisteredAt: nextInvoiceNumber && !item.invoiceNumber?.trim() ? updatedAt : item.invoiceRegisteredAt,
+              invoiceRegisteredBy: nextInvoiceNumber && !item.invoiceNumber?.trim() ? updatedBy : item.invoiceRegisteredBy,
+              availableAt: item.availableAt ?? updatedAt,
+              availableBy: item.availableBy ?? updatedBy,
+              updatedBy,
+              updatedAt,
             }
           : item
       )));
@@ -1570,6 +1641,8 @@ export default function PecasPage() {
 
                 {isOrderVehicleImmobilized(order) && <span className="tag bad">Veículo imobilizado</span>}
                 {order.cancellationReason && <p className="parts-note"><strong>Cancelamento:</strong> {order.cancellationReason}</p>}
+
+                <PartsOrderTimeline order={order} vehicle={vehiclesById.get(order.vehicleFlowId)} />
 
                 <div className="parts-actions-row">
                   <button type="button" className="ghost-btn" onClick={() => toggleSection(order.id, "dados")}>+ Dados</button>

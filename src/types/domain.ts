@@ -503,6 +503,8 @@ export interface PartOrder {
   orderVor?: boolean;
   orderDate?: string;
   invoiceNumber?: string;
+  invoiceRegisteredAt?: FirestoreTimestamp;
+  invoiceRegisteredBy?: string;
   expectedArrivalDate?: string;
   cancellationReason?: string;
   vehicleImmobilized?: boolean;
@@ -518,6 +520,8 @@ export interface PartOrder {
   schedulingCompletionReason?: string;
   schedulingCompletionVehicleFlowId?: string;
   schedulingCompletionDate?: string;
+  availableAt?: FirestoreTimestamp;
+  availableBy?: string;
   executionCompletedAt?: FirestoreTimestamp;
   executionCompletionReason?: string;
   executionCompletionLane?: FlowLane;

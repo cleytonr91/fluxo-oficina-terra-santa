@@ -2360,8 +2360,13 @@ export async function updatePartOrder({
   const db = getFirebaseDb();
   const ref = doc(collection(db, collections.partOrders), orderId);
   const existingOrder = await getDoc(ref);
-  const existingOrderStatus = existingOrder.data()?.orderStatus as PartOrderStatus | undefined;
-  const existingTrackingState = existingOrder.data()?.trackingState as PartOrderTrackingState | undefined;
+  const existingOrderData = existingOrder.data();
+  const existingOrderStatus = existingOrderData?.orderStatus as PartOrderStatus | undefined;
+  const existingTrackingState = existingOrderData?.trackingState as PartOrderTrackingState | undefined;
+  const normalizedInvoiceNumber = invoiceNumber?.trim();
+  const isFirstInvoiceRegistration = Boolean(normalizedInvoiceNumber) && !String(existingOrderData?.invoiceNumber ?? "").trim();
+  const isFirstAvailability = ["disponivel", "disponivel_execucao"].includes(orderStatus)
+    && !existingOrderData?.availableAt;
   const normalizedParts = parts
     .map((part, index) => ({
       id: part.id || `peca-${index + 1}`,
@@ -2395,7 +2400,9 @@ export async function updatePartOrder({
     orderNumber: orderNumber?.trim(),
     orderVor: orderVor ?? false,
     orderDate: orderDate || undefined,
-    invoiceNumber: invoiceNumber?.trim(),
+    invoiceNumber: normalizedInvoiceNumber,
+    ...(isFirstInvoiceRegistration ? { invoiceRegisteredAt: serverTimestamp(), invoiceRegisteredBy: updatedBy } : {}),
+    ...(isFirstAvailability ? { availableAt: serverTimestamp(), availableBy: updatedBy } : {}),
     expectedArrivalDate: expectedArrivalDate || undefined,
     cancellationReason: cancellationReason?.trim(),
     updatedBy,
@@ -2475,6 +2482,8 @@ export async function createStandalonePartOrder({
     orderVor: orderVor ?? false,
     orderDate: orderDate || undefined,
     invoiceNumber: invoiceNumber?.trim().toUpperCase(),
+    ...(invoiceNumber?.trim() ? { invoiceRegisteredAt: serverTimestamp(), invoiceRegisteredBy: updatedBy } : {}),
+    ...(["disponivel", "disponivel_execucao"].includes(orderStatus) ? { availableAt: serverTimestamp(), availableBy: updatedBy } : {}),
     expectedArrivalDate: expectedArrivalDate || undefined,
     cancellationReason: cancellationReason?.trim(),
     requestedBy: updatedBy,
