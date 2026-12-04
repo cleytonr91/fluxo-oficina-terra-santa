@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useEffect, useMemo, useState } from "react";
+import { ChangeEvent, type CSSProperties, useEffect, useMemo, useState } from "react";
 import { ConfirmedSearch } from "@/components/confirmed-search";
 import { ProtectedPage } from "@/components/protected-page";
 import { invalidatePartsCatalogCache, PartCatalogFields } from "@/components/part-catalog-fields";
@@ -213,6 +213,16 @@ function PartsOrderTimeline({ order, vehicle }: { order: PartOrder; vehicle?: Ve
   const timeline = buildPartTimeline(order, vehicle);
   const registeredSteps = timeline.steps.filter((step) => step.state === "done").length;
   const durationLabel = `${timeline.durationDays} ${timeline.durationDays === 1 ? "dia" : "dias"}`;
+  const currentIndex = timeline.steps.findIndex((step) => step.state === "current");
+  const lastDoneIndex = timeline.steps.reduce((last, step, index) => step.state === "done" ? index : last, -1);
+  const lastStepIndex = Math.max(1, timeline.steps.length - 1);
+  const doneStopIndex = currentIndex >= 0 ? currentIndex - 1 : lastDoneIndex;
+  const doneStop = Math.max(0, (doneStopIndex / lastStepIndex) * 100);
+  const currentStop = currentIndex >= 0 ? Math.max(doneStop, (currentIndex / lastStepIndex) * 100) : doneStop;
+  const timelineStyle = {
+    "--parts-timeline-done-stop": `${doneStop}%`,
+    "--parts-timeline-current-stop": `${currentStop}%`,
+  } as CSSProperties;
 
   return (
     <details className="parts-order-timeline">
@@ -236,7 +246,7 @@ function PartsOrderTimeline({ order, vehicle }: { order: PartOrder; vehicle?: Ve
           <span className="parts-timeline-hide">Ocultar histórico</span>
         </span>
       </summary>
-      <div className="parts-timeline-track">
+      <div className="parts-timeline-track" style={timelineStyle}>
         {timeline.steps.map((step, index) => (
           <div key={step.id} className={`parts-timeline-step ${step.state}`}>
             <span className="parts-timeline-marker" aria-hidden="true">{step.state === "done" ? "✓" : index + 1}</span>

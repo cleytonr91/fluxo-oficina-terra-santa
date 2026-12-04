@@ -8700,9 +8700,19 @@ textarea {
 }
 
 .parts-order-timeline {
+  --parts-history-text: #102b3e;
+  --parts-history-muted: #577082;
+  --parts-history-line: #d5e0e5;
+  --parts-history-green: #12825d;
+  --parts-history-green-soft: #e7f5ef;
+  --parts-history-blue: #11638f;
+  --parts-history-blue-soft: #e7f2f8;
+  --parts-history-orange: #a66108;
+  --parts-history-orange-soft: #fff2dc;
+  --parts-history-red: #b33d35;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 1px solid var(--parts-history-line);
+  border-radius: 10px;
   background: #fff;
 }
 
@@ -8728,7 +8738,7 @@ textarea {
 }
 
 .parts-timeline-summary-copy strong {
-  color: #14324a;
+  color: var(--parts-history-text);
   font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
@@ -8736,15 +8746,15 @@ textarea {
 
 .parts-timeline-summary-copy small {
   margin-top: 2px;
-  color: var(--muted);
+  color: var(--parts-history-muted);
   font-size: 10px;
   font-weight: 700;
 }
 
 .parts-timeline-duration {
   border-radius: 999px;
-  background: #fff1cf;
-  color: #8a5a00;
+  background: var(--parts-history-blue-soft);
+  color: var(--parts-history-blue);
   padding: 4px 8px;
   font-size: 10px;
   font-weight: 900;
@@ -8752,19 +8762,24 @@ textarea {
 }
 
 .parts-timeline-duration.complete {
-  background: #e5f5eb;
-  color: #17643a;
+  background: var(--parts-history-green-soft);
+  color: var(--parts-history-green);
 }
 
 .parts-timeline-duration.cancelled {
   background: #fde8e5;
-  color: #a53f31;
+  color: var(--parts-history-red);
 }
 
 .parts-timeline-toggle {
-  color: #073b6f;
+  min-width: 92px;
+  border-radius: 6px;
+  background: var(--parts-history-blue-soft);
+  color: var(--parts-history-blue);
+  padding: 6px 9px;
   font-size: 10px;
   font-weight: 900;
+  text-align: center;
   white-space: nowrap;
 }
 
@@ -8783,7 +8798,7 @@ textarea {
   grid-template-columns: repeat(7, minmax(92px, 1fr));
   gap: 8px;
   overflow-x: auto;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--parts-history-line);
   padding: 16px 12px 13px;
 }
 
@@ -8792,8 +8807,13 @@ textarea {
   top: 31px;
   right: 7%;
   left: 7%;
-  height: 2px;
-  background: #dbe3e8;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--parts-history-green) 0 var(--parts-timeline-done-stop),
+    var(--parts-history-orange) var(--parts-timeline-done-stop) var(--parts-timeline-current-stop),
+    var(--parts-history-line) var(--parts-timeline-current-stop) 100%
+  );
   content: "";
 }
 
@@ -8801,11 +8821,11 @@ textarea {
   position: relative;
   z-index: 1;
   display: grid;
-  justify-items: center;
+  justify-items: start;
   align-content: start;
   gap: 3px;
   min-width: 92px;
-  text-align: center;
+  text-align: left;
 }
 
 .parts-timeline-marker {
@@ -8813,50 +8833,55 @@ textarea {
   width: 32px;
   height: 32px;
   place-items: center;
-  border: 2px solid #c7d1d7;
+  border: 0;
   border-radius: 50%;
-  background: #fff;
-  color: #6d7c86;
+  background: var(--parts-history-line);
+  color: var(--parts-history-muted);
+  box-shadow: 0 0 0 4px #fff;
   font-size: 11px;
   font-weight: 900;
 }
 
 .parts-timeline-step strong {
   margin-top: 4px;
-  color: #14324a;
+  color: var(--parts-history-text);
   font-size: 10px;
   font-weight: 900;
 }
 
 .parts-timeline-step > span:not(.parts-timeline-marker),
 .parts-timeline-step small {
-  color: var(--muted);
+  color: var(--parts-history-muted);
   font-size: 9px;
   font-weight: 700;
   line-height: 1.25;
 }
 
 .parts-timeline-step.done .parts-timeline-marker {
-  border-color: #218a57;
-  background: #218a57;
+  background: var(--parts-history-green);
   color: #fff;
 }
 
 .parts-timeline-step.current .parts-timeline-marker {
-  border-color: #d9981d;
-  background: #fff1cf;
-  color: #8a5a00;
-  box-shadow: 0 0 0 4px rgb(217 152 29 / 14%);
+  background: var(--parts-history-orange);
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--parts-history-orange-soft);
+}
+
+.parts-timeline-step.current > span:not(.parts-timeline-marker),
+.parts-timeline-step.current small:last-child {
+  color: var(--parts-history-orange);
+  font-weight: 900;
 }
 
 .parts-timeline-step.missing .parts-timeline-marker {
-  border-style: dashed;
-  border-color: #cf8d80;
-  color: #a53f31;
+  border: 2px dashed #cf8d80;
+  background: #fff;
+  color: var(--parts-history-red);
 }
 
 .parts-timeline-step.missing > span:not(.parts-timeline-marker) {
-  color: #a53f31;
+  color: var(--parts-history-red);
   font-weight: 900;
 }
 
@@ -8885,6 +8910,12 @@ textarea {
     left: 27px;
     width: 2px;
     height: auto;
+    background: linear-gradient(
+      180deg,
+      var(--parts-history-green) 0 var(--parts-timeline-done-stop),
+      var(--parts-history-orange) var(--parts-timeline-done-stop) var(--parts-timeline-current-stop),
+      var(--parts-history-line) var(--parts-timeline-current-stop) 100%
+    );
   }
 
   .parts-timeline-step {
