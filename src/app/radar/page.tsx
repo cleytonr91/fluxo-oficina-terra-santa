@@ -921,6 +921,14 @@ function sumRows(rows: DailyResult[], field: "shopGoal" | "shopDone" | "beautyGo
   return rows.reduce((sum, row) => sum + (row[field] ?? 0), 0);
 }
 
+function projectionElapsedDays(rows: DailyResult[], field: "shopDone" | "beautyDone", selectedMonth: string, operationalDays: FarolOperationalDay[]) {
+  const lastReported = [...rows].reverse().find((row) => row[field] !== null && row[field] !== undefined);
+  if (!lastReported) return 0;
+  const [year, month] = selectedMonth.split("-").map(Number);
+  const day = Number(lastReported.day.split("/")[0]);
+  return buildMonthSummary(selectedMonth, new Date(year, month - 1, day), operationalDays).passedDays;
+}
+
 function areaSummary(goal: number, done: number, passedDays: number, businessDays: number) {
   const balance = done - goal;
   const dailyAverage = passedDays ? done / passedDays : 0;
@@ -1135,8 +1143,8 @@ export default function FarolGerencialPage() {
   const monthSummary = useMemo(() => buildMonthSummary(selectedMonth, new Date(), operationalDays), [operationalDays, selectedMonth]);
   const financialRows = useMemo(() => buildFinancialRows(selectedMonth, shopMonthlyGoal, beautyMonthlyGoal, new Date(), dailyResults, operationalDays), [beautyMonthlyGoal, dailyResults, operationalDays, selectedMonth, shopMonthlyGoal]);
   const dailyRowsByHalf = useMemo(() => [financialRows.slice(0, 13), financialRows.slice(13)], [financialRows]);
-  const shop = useMemo(() => areaSummary(shopMonthlyGoal, sumRows(financialRows, "shopDone"), monthSummary.passedDays, monthSummary.businessDays), [financialRows, monthSummary, shopMonthlyGoal]);
-  const beauty = useMemo(() => areaSummary(beautyMonthlyGoal, sumRows(financialRows, "beautyDone"), monthSummary.passedDays, monthSummary.businessDays), [beautyMonthlyGoal, financialRows, monthSummary]);
+  const shop = useMemo(() => areaSummary(shopMonthlyGoal, sumRows(financialRows, "shopDone"), projectionElapsedDays(financialRows, "shopDone", selectedMonth, operationalDays), monthSummary.businessDays), [financialRows, monthSummary.businessDays, operationalDays, selectedMonth, shopMonthlyGoal]);
+  const beauty = useMemo(() => areaSummary(beautyMonthlyGoal, sumRows(financialRows, "beautyDone"), projectionElapsedDays(financialRows, "beautyDone", selectedMonth, operationalDays), monthSummary.businessDays), [beautyMonthlyGoal, financialRows, monthSummary.businessDays, operationalDays, selectedMonth]);
   const shopComposition = useMemo<GoalCompositionSegment[]>(() => {
     const results = dailyResults.filter((item) => item.month === selectedMonth);
     return [
