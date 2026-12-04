@@ -77,6 +77,9 @@ const statusOptions: Array<{ value: PartOrderStatus; label: string }> = [
   { value: "cancelado", label: "Cancelado" },
 ];
 
+const searchOnlyStatusValues = new Set<PartOrderStatus>(["disponivel", "disponivel_execucao"]);
+const filterStatusOptions = statusOptions.filter(({ value }) => !searchOnlyStatusValues.has(value));
+
 const sourceOptions: Array<{ value: PartOrderSource; label: string }> = [
   { value: "mobis", label: "Mobis" },
   { value: "natal", label: "Natal" },
@@ -398,6 +401,11 @@ export default function PecasPage() {
   function applyStatusFilter(filter: PartsFilter) {
     window.history.replaceState(null, "", "/pecas");
     setFocusedOrderId("");
+    setSearchDraft("");
+    setSearchQuery("");
+    setSearchedOrders([]);
+    setSearchedVehicles([]);
+    setSearchNotice("");
     setStatusFilter(filter);
 
   }
@@ -406,12 +414,15 @@ export default function PecasPage() {
     window.history.replaceState(null, "", "/pecas");
     setFocusedOrderId("");
     const cleaned = value.trim();
-    setSearchQuery(value);
+    setSearchQuery(cleaned);
     setSearchedOrders([]);
     setSearchedVehicles([]);
     setSearchNotice("");
 
-    if (!cleaned) return;
+    if (!cleaned) {
+      setStatusFilter("pendentes");
+      return;
+    }
 
     setStatusFilter("todos");
     setSearchLoading(true);
@@ -533,16 +544,11 @@ export default function PecasPage() {
     mergedOrders.filter((order) => !completedOrderIds.has(order.id))
   ), [completedOrderIds, mergedOrders]);
 
-  const availableSchedulingOrders = useMemo(() => (
-    operationalOrders.filter((order) => (
-      effectiveOrderStatus(order) === "disponivel"
-    ))
-  ), [operationalOrders]);
-
-  const availableExecutionOrders = useMemo(() => (
-    operationalOrders.filter((order) => (
-      effectiveOrderStatus(order) === "disponivel_execucao"
-    ))
+  const inProgressOrders = useMemo(() => (
+    operationalOrders.filter((order) => {
+      const status = effectiveOrderStatus(order);
+      return status !== "cancelado" && !searchOnlyStatusValues.has(status);
+    })
   ), [operationalOrders]);
 
   const canceledOrders = useMemo(() => (
@@ -565,40 +571,34 @@ export default function PecasPage() {
       })
   ), [operationalOrders]);
 
-  const pendingOrders = useMemo(() => (
-    [...workshopActionOrders, ...statusUpdateOrders]
-  ), [statusUpdateOrders, workshopActionOrders]);
-
   const filteredOrders = useMemo(() => {
     if (focusedOrderId) return mergedOrders.filter((order) => order.vehicleFlowId === focusedOrderId || order.id === focusedOrderId);
-    const statusOrders = statusFilter === "todos" ? mergedOrders
-      : statusFilter === "pendentes" ? pendingOrders
-        : statusFilter === "concluidos" ? completedOrders
-          : statusFilter === "vor" ? operationalOrders.filter((order) => order.orderVor)
-            : statusFilter === "disponivel" ? availableSchedulingOrders
-              : statusFilter === "solicitado_oficina" ? operationalOrders.filter(isWorkshopRequestedStatus)
-                : operationalOrders.filter((order) => effectiveOrderStatus(order) === statusFilter);
     const normalizedQuery = normalizeSearchText(searchQuery);
+    const normallyVisibleOrders = mergedOrders.filter((order) => !searchOnlyStatusValues.has(effectiveOrderStatus(order)));
+    const statusOrders = statusFilter === "todos" ? (normalizedQuery ? mergedOrders : normallyVisibleOrders)
+      : statusFilter === "pendentes" ? inProgressOrders
+        : statusFilter === "concluidos" ? completedOrders
+          : statusFilter === "vor" ? inProgressOrders.filter((order) => order.orderVor)
+            : statusFilter === "solicitado_oficina" ? operationalOrders.filter(isWorkshopRequestedStatus)
+              : operationalOrders.filter((order) => effectiveOrderStatus(order) === statusFilter);
     if (!normalizedQuery) return statusOrders;
 
     return statusOrders.filter((order) => (
       normalizeSearchText(order.plate).includes(normalizedQuery)
       || normalizeSearchText(order.clientName).includes(normalizedQuery)
     ));
-  }, [availableSchedulingOrders, completedOrders, focusedOrderId, mergedOrders, operationalOrders, pendingOrders, searchQuery, statusFilter]);
+  }, [completedOrders, focusedOrderId, inProgressOrders, mergedOrders, operationalOrders, searchQuery, statusFilter]);
 
   const isOrderVehicleImmobilized = (order: PartOrder) => (
     vehiclesById.get(order.vehicleFlowId)?.vehicleImmobilized ?? false
   );
   const metrics = [
-    { label: "pendências", value: pendingOrders.length, filter: "pendentes" as PartsFilter, state: "active" },
+    { label: "em andamento", value: inProgressOrders.length, filter: "pendentes" as PartsFilter, state: "active" },
     { label: "solicitado oficina", value: operationalOrders.filter(isWorkshopRequestedStatus).length, filter: "solicitado_oficina" as PartsFilter, state: "" },
     { label: "pedido realizado", value: operationalOrders.filter((order) => effectiveOrderStatus(order) === "pedido_realizado").length, filter: "pedido_realizado" as PartsFilter, state: "" },
     { label: "B.O", value: operationalOrders.filter((order) => effectiveOrderStatus(order) === "back_order").length, filter: "back_order" as PartsFilter, state: "danger" },
-    { label: "VOR", value: operationalOrders.filter((order) => order.orderVor).length, filter: "vor" as PartsFilter, state: "danger" },
+    { label: "VOR", value: inProgressOrders.filter((order) => order.orderVor).length, filter: "vor" as PartsFilter, state: "danger" },
     { label: "em trânsito", value: operationalOrders.filter((order) => effectiveOrderStatus(order) === "em_transito").length, filter: "em_transito" as PartsFilter, state: "" },
-    { label: "disponíveis para agendar", value: availableSchedulingOrders.length, filter: "disponivel" as PartsFilter, state: "" },
-    { label: "disponíveis para execução", value: availableExecutionOrders.length, filter: "disponivel_execucao" as PartsFilter, state: "good" },
     { label: "concluídos", value: trackingOptimized && archiveLoadState !== "loaded" ? "—" : completedOrders.length, filter: "concluidos" as PartsFilter, state: "good" },
     { label: "cancelados", value: trackingOptimized && archiveLoadState !== "loaded" ? "—" : canceledOrders.length, filter: "cancelado" as PartsFilter, state: "danger" },
   ];
@@ -1111,11 +1111,11 @@ export default function PecasPage() {
           <label className="flow-filter">
             <span>Status</span>
             <select value={statusFilter} onChange={(event) => applyStatusFilter(event.target.value as PartsFilter)}>
-              <option value="pendentes">Pendências</option>
+              <option value="pendentes">Em andamento</option>
               <option value="todos">Todos</option>
               <option value="vor">VOR</option>
               <option value="concluidos">Concluídos</option>
-              {statusOptions.map(({ value, label }) => (
+              {filterStatusOptions.map(({ value, label }) => (
                 <option key={value} value={value}>{label}</option>
               ))}
             </select>

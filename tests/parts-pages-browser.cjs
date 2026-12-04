@@ -8,8 +8,8 @@ const sources=new Map(),mocks={
  '@/services/parts-catalog-cache':`exports.clearCatalogCache=()=>{};`,
  '@/lib/hyundai-parts-catalog':`exports.parseHyundaiPartsCatalog=()=>[];`,
  'pdfjs-dist/legacy/build/pdf.mjs':`module.exports={};`,
- '@/services/parts-pages':`exports.loadPartById=async()=>undefined;exports.loadPartsVehicle=async()=>undefined;
- exports.loadPartsPage=async(scope,cursor)=>{window.counts.reads++;await new Promise(resolve=>setTimeout(resolve,20));return{orders:[{id:cursor?'three':'one',vehicleFlowId:'',clientName:cursor?'TERCEIRO TESTE':'CLIENTE ALFA',plate:'ABC1D23',orderStatus:'disponivel',trackingState:'active',parts:[{id:'p',partReference:'REF',partDescription:'PECA TESTE'}],createdAt:'2026-09-20T10:00:00Z'},...(!cursor?[{id:'two',vehicleFlowId:'',clientName:'CLIENTE BETA',plate:'DEF4G56',orderStatus:'disponivel',trackingState:'active',parts:[{id:'p2',partReference:'REF2',partDescription:'PECA BETA'}]}]:[])],vehicles:[],cursor:cursor?undefined:'next'};};`,
+ '@/services/parts-pages':`exports.loadPartById=async()=>undefined;exports.loadPartsVehicle=async()=>undefined;exports.searchPartOrders=async()=>({orders:[],vehicles:[],vehiclesWithoutOrder:[]});
+ exports.loadPartsPage=async(scope,cursor)=>{window.counts.reads++;await new Promise(resolve=>setTimeout(resolve,20));const firstStatus=scope==='active'?'pedido_realizado':'disponivel';return{orders:[{id:cursor?'three':'one',vehicleFlowId:'',clientName:cursor?'TERCEIRO TESTE':'CLIENTE ALFA',plate:'ABC1D23',orderStatus:firstStatus,trackingState:'active',parts:[{id:'p',partReference:'REF',partDescription:'PECA TESTE'}],createdAt:'2026-09-20T10:00:00Z'},...(!cursor?[{id:'two',vehicleFlowId:'',clientName:'CLIENTE BETA',plate:'DEF4G56',orderStatus:'disponivel',trackingState:'active',parts:[{id:'p2',partReference:'REF2',partDescription:'PECA BETA'}]}]:[])],vehicles:[],cursor:cursor?undefined:'next'};};`,
 };
 function bundle(file){
  const id=path.relative(root,file).replaceAll('\\','/');if(sources.has(id))return id;sources.set(id,'');
@@ -36,15 +36,21 @@ async function main(){
   const page=await browser.newPage({viewport:{width,height}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('file:///'+path.join(output,name+'.html').replaceAll('\\','/'));
   await page.waitForFunction(()=>window.counts.reads===1);
-  if(name==='pecas')await page.getByRole('button',{name:/disponíveis para agendar/}).click();
-  await page.getByText('CLIENTE BETA',{exact:true}).waitFor();
-  await page.locator('input[type=search]:visible').first().fill('ALFA');
-  await page.getByText('CLIENTE BETA',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.counts.reads),1);
+  const orderList=name==='pecas'?page.getByRole('heading',{name:'Acompanhamento dos pedidos'}).locator('..').locator('..'):page;
+  await orderList.getByText('CLIENTE ALFA',{exact:true}).first().waitFor();
+  if(name==='pecas')await orderList.getByText('CLIENTE BETA',{exact:true}).first().waitFor({state:'detached'});
+  await page.locator('input[type=search]:visible').first().fill(name==='pecas'?'BETA':'ALFA');
+  await orderList.getByText('CLIENTE ALFA',{exact:true}).first().waitFor();assert.equal(await page.evaluate(()=>window.counts.reads),1);
   await page.getByRole('button',{name:'Pesquisar',exact:true}).first().click();
-  await page.getByText('CLIENTE BETA',{exact:true}).waitFor({state:'detached'});
+  if(name==='pecas'){await orderList.getByText('CLIENTE BETA',{exact:true}).first().waitFor();await orderList.getByText('CLIENTE ALFA',{exact:true}).first().waitFor({state:'detached'});}
+  else await orderList.getByText('CLIENTE BETA',{exact:true}).first().waitFor({state:'detached'});
   assert.deepEqual(await page.evaluate(()=>window.counts),{reads:1,writes:0});
-  await page.locator('input[type=search]:visible').first().fill('');await page.getByRole('button',{name:'Pesquisar',exact:true}).first().click();
-  await page.getByRole('button',{name:/Carregar mais 50/}).first().click();await page.getByText('TERCEIRO TESTE',{exact:true}).waitFor();
+  await page.locator('input[type=search]:visible').first().fill('');
+  if(name==='pecas')await orderList.getByText('CLIENTE BETA',{exact:true}).first().waitFor();
+  await page.getByRole('button',{name:'Pesquisar',exact:true}).first().click();
+  await orderList.getByText('CLIENTE ALFA',{exact:true}).first().waitFor();
+  if(name==='pecas')await orderList.getByText('CLIENTE BETA',{exact:true}).first().waitFor({state:'detached'});
+  await page.getByRole('button',{name:/Carregar mais 50/}).first().click();await orderList.getByText('TERCEIRO TESTE',{exact:true}).first().waitFor();
   assert.equal(await page.evaluate(()=>window.counts.reads),2);
   await page.screenshot({path:path.join(output,name+'-'+label+'.png'),fullPage:true});assert.deepEqual(errors,[]);
   await page.close();
