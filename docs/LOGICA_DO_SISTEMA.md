@@ -704,40 +704,21 @@ Toda nova regra deve seguir esta sequência:
 
 ## 16. Balcão de Peças
 
-O Balcão é um módulo comercial autenticado do Fluxo, separado do acompanhamento de pedidos originados na oficina.
+O Balcão é um módulo comercial autenticado e simplificado para registrar o resultado diário e acompanhar o fechamento mensal.
 
 ### 16.1 Lançamentos
 
-- Tipos: Venda, Pedido e Venda Perdida.
-- Cliente classificado como PF ou PJ.
-- Vendedor responsável selecionado entre Alisson e Felipe, frete e observações.
-- Venda exige estado de destino e considera todos os itens disponíveis em estoque.
-- Pedido exige estado de destino e permite indicar, por item, disponibilidade em estoque ou origem: Mobis, Rede, Natal, Mossoró ou Juazeiro.
-- Todos os textos digitados são armazenados em caixa alta.
-- Cada lançamento possui uma data comercial editável, usada nas listagens, filtros mensais e indicadores; registros antigos usam a data original do cadastro enquanto não forem editados.
-- Vendas, pedidos e vendas perdidas podem ser reabertos no formulário para alteração completa dos dados e dos itens.
-- A meta mensal registra a quantidade de dias úteis; a meta diária é calculada pela divisão da meta mensal pelos dias úteis e comparada com as vendas realizadas na data comercial do dia.
-- O comparativo mensal incorpora resultados oficiais consolidados de Terra Santa — Aracaju entre julho/2025 e julho/2026. Nesses meses, o consolidado prevalece sobre a soma de lançamentos para evitar dupla contagem; segmentações como PF/PJ e vendedor continuam dependendo dos lançamentos detalhados.
+- O lançamento diário solicita apenas data, valor total e uma observação opcional.
+- Os lançamentos são agrupados por dia no histórico do mês.
+- Os registros detalhados antigos permanecem preservados e continuam compondo os totais quando não existe consolidado histórico.
 
-### 16.2 Catálogo Hyundai
+### 16.2 Metas e projeção
 
-- A referência pesquisa o catálogo importado no Firestore.
-- Ao selecionar uma sugestão, descrição e preço de venda são preenchidos automaticamente.
-- O valor usado no Balcão é sempre o preço de venda.
-
-### 16.3 Acompanhamento de pedidos
-
-- Cada item possui status, origem, nota fiscal, previsão de chegada e observação.
-- Um pedido pode ser transformado em Venda ou Venda Perdida.
-- Ao virar venda, seus itens passam a ser considerados disponíveis.
-
-### 16.4 Indicadores
-
-- Vendas realizadas, vendas perdidas e expectativa do mês.
-- Representação de vendas para PF e PJ.
-- Comparação dos seis meses mais recentes.
-- Resultado por vendedor e por estado de destino.
-- Meta mensal cadastrada no Firestore.
+- A meta mensal registra valor e quantidade de dias úteis.
+- A meta diária é a divisão da meta mensal pelos dias úteis informados.
+- A projeção do mês usa a média vendida por dia útil transcorrido multiplicada pelos dias úteis planejados.
+- A visão compara meta, realizado, projeção e diferença projetada para o fechamento.
+- Resultados oficiais consolidados entre julho/2025 e julho/2026 permanecem disponíveis para consulta histórica e prevalecem sobre a soma de lançamentos nesses meses.
 
 ## Recepção de serviços
 
