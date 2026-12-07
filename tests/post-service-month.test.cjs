@@ -71,6 +71,8 @@ test('closed campaign UI hides operational funnel and old customer lists', () =>
   assert.match(source, /!campaignClosed && <div className="answered-client-list"/);
   assert.match(source, /loadPostServiceMonth\(selectedMonth, isCampaignClosed\(selectedMonth\), selectedPeriod\)/);
   assert.match(source, /window.clearTimeout\(timer\)/);
+  assert.match(source, /"2026-11": "Acompanhamento das Entrevistas - Pós Vendas - 07-12-2026 - 08-07-30\.xls"/);
+  assert.match(source, /disabled=\{campaignClosed && !finalizedAnswerFiles\[selectedMonth\]\}/);
 });
 
 test('closed month renders results without operational counts or funnel', () => {

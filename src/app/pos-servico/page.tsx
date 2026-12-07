@@ -16,6 +16,7 @@ const surveyGoal = 15;
 const campaignPeriods = postServiceCampaignPeriods;
 const finalizedAnswerFiles: Record<string, string> = {
   "2026-07": "Acompanhamento das Entrevistas - Pós Vendas - 13-08-2026 - 09-09-23.xls",
+  "2026-11": "Acompanhamento das Entrevistas - Pós Vendas - 07-12-2026 - 08-07-30.xls",
 };
 const campaignMonthNames: Record<string, string> = {
   janeiro: "01", fevereiro: "02", marco: "03", abril: "04", maio: "05", junho: "06",
@@ -1234,7 +1235,12 @@ export default function PosServicoPage() {
             )}
 
             <label className="file-button compact-file">
-              <input disabled={campaignClosed} accept=".xls,.xlsx" type="file" onChange={(event) => importHgsiAnswers(event.target.files?.[0])} />
+              <input
+                disabled={campaignClosed && !finalizedAnswerFiles[selectedMonth]}
+                accept=".xls,.xlsx"
+                type="file"
+                onChange={(event) => importHgsiAnswers(event.target.files?.[0])}
+              />
               <strong>Respostas HGSI</strong>
               <span>
                 {hgsiBaseAnswers.length} na base
