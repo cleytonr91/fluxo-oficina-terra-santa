@@ -104,7 +104,7 @@ export function flowSequenceTime(vehicle: VehicleFlow): number {
 }
 
 export function sortFlowLane(vehicles: VehicleFlow[], day: string): VehicleFlow[] {
-  return [...vehicles].sort((left, right) => {
+  const ordered = [...vehicles].sort((left, right) => {
     const a = flowSequenceTime(left), b = flowSequenceTime(right);
     if (left.currentLane === "aguardando_lavagem" && right.currentLane === "aguardando_lavagem") {
       const oldA = Number(Number.isFinite(a) && localDay(new Date(a)) < day);
@@ -120,4 +120,15 @@ export function sortFlowLane(vehicles: VehicleFlow[], day: string): VehicleFlow[
     }
     return left.id.localeCompare(right.id);
   });
+  if (!ordered.every(vehicle => vehicle.currentLane === "aguardando_servico")) return ordered;
+  // Each round keeps time priority but allows only one vehicle per consultant.
+  const counts = new Map<string, number>();
+  const rounds: VehicleFlow[][] = [];
+  for (const vehicle of ordered) {
+    const consultant = (vehicle.consultantName ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toLocaleLowerCase("pt-BR");
+    const round = counts.get(consultant) ?? 0;
+    (rounds[round] ??= []).push(vehicle);
+    counts.set(consultant, round + 1);
+  }
+  return rounds.flat();
 }

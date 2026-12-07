@@ -97,6 +97,21 @@ test('lane order uses appointment before receipt and actual receipt afterwards',
  assert.deepEqual(ids([make('today','08:00',{currentLane:'em_servico'}),make('old','17:00',{currentLane:'em_servico',appointmentDate:'2026-09-29'})]),['old','today']);
 });
 
+test('waiting service alternates consultants in time-ordered rounds without mutating chips',()=>{
+ const make=(id,consultantName,time,extra={})=>({id,consultantName,currentLane:'aguardando_servico',appointmentDate:'2026-12-07',appointmentTime:time,...extra});
+ const list=[make('a1','Eliane','07:30'),make('a2','Eliane','07:40'),make('a3','Eliane','11:00'),make('b1','Luan','08:00'),make('b2','Luan','08:30'),make('c1','Maicon','09:00')];
+ const original=JSON.stringify(list);
+ const ids=items=>domain.sortFlowLane(items,'2026-12-07').map(v=>v.id);
+ assert.deepEqual(ids(list),['a1','b1','c1','a2','b2','a3']);
+ assert.equal(JSON.stringify(list),original);
+ assert.deepEqual(ids(list.filter(v=>v.consultantName==='Eliane')),['a1','a2','a3']);
+ assert.deepEqual(ids([make('a','Rosangela','07:00'),make('b',' ROSANGELA ','07:10'),make('c','Luan','08:00')]),['a','c','b']);
+ assert.deepEqual(ids([make('a',undefined,'07:00'),make('b','  ','07:10'),make('c','Luan','08:00')]),['a','c','b']);
+ assert.deepEqual(ids([make('a','Eliane','10:00',{attendanceStartedAt:'2026-12-07T07:00:00-03:00'}),make('b','Eliane','07:30',{attendanceStartedAt:'2026-12-07T10:30:00-03:00'}),make('c','Luan','11:00',{origin:'passante',createdAt:'2026-12-07T08:00:00-03:00'})]),['c','a','b']);
+ assert.deepEqual(ids(list.map(v=>({...v,currentLane:'em_servico'}))),['a1','a2','b1','b2','c1','a3']);
+ assert.deepEqual(ids([]),[]);
+});
+
 test('wash queue retains previous day, scheduled priority and simple wash as tie breaker',()=>{
  const make=(id,date,time,origin='agendado',washType='motor')=>({id,currentLane:'aguardando_lavagem',appointmentDate:date,appointmentTime:time,origin,washType});
  const list=[make('walk','2026-09-30','07:00','passante'),make('scheduled','2026-09-30','10:00'),make('old','2026-09-29','17:00','passante'),make('simple','2026-09-30','10:00','agendado','simples')];
