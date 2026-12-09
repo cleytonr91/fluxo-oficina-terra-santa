@@ -79,7 +79,7 @@ export default function BalcaoPage() {
   const monthSales = useMemo(() => entries.filter((entry) => entry.entryType === "venda" && entryDateKey(entry).slice(0, 7) === month), [entries, month]);
   const detailedTotal = monthSales.reduce((total, entry) => total + entryTotal(entry), 0);
   const realized = historicalSalesResults[month] ?? detailedTotal;
-  const { elapsedBusinessDays, projection, dailyAverage: averagePerBusinessDay } = calculateBalcaoProjection(month, today, realized, visibleBusinessDays);
+  const { reportedDays, projection, dailyAverage: averagePerBusinessDay } = calculateBalcaoProjection(month, today, realized, visibleBusinessDays, monthSales.map(entryDateKey));
   const dailyGoal = visibleBusinessDays > 0 ? visibleGoalAmount / visibleBusinessDays : 0;
   const goalProgress = visibleGoalAmount > 0 ? (realized / visibleGoalAmount) * 100 : 0;
   const projectedProgress = visibleGoalAmount > 0 ? (projection / visibleGoalAmount) * 100 : 0;
@@ -192,7 +192,7 @@ export default function BalcaoPage() {
         </section>
 
         <section className={styles.summarySection}>
-          <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>PROJEÇÃO DO MÊS</span><h2>{monthLabel(month)}</h2></div><small>{elapsedBusinessDays} de {visibleBusinessDays} dias úteis considerados</small></div>
+          <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>PROJEÇÃO DO MÊS</span><h2>{monthLabel(month)}</h2></div><small>{reportedDays} dia(s) com vendas lançadas · {visibleBusinessDays} dias úteis no mês</small></div>
           <div className={styles.kpiGrid}>
             <article><span>Meta mensal</span><strong>{money(visibleGoalAmount)}</strong><small>{money(dailyGoal)} por dia útil</small></article>
             <article><span>Vendas realizadas</span><strong>{money(realized)}</strong><small>{goalProgress.toFixed(1).replace(".", ",")}% da meta</small></article>

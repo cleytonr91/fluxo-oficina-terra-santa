@@ -1236,7 +1236,7 @@ export default function FarolGerencialPage() {
     const dailyGoal = businessDays ? goal / businessDays : 0;
     const today = new Date();
     const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    const { projection, dailyAverage } = calculateBalcaoProjection(selectedMonth, todayKey, sold, businessDays);
+    const { projection, dailyAverage } = calculateBalcaoProjection(selectedMonth, todayKey, sold, businessDays, sales.map(partsEntryDateKey));
     const detailedSales = sales.filter((entry) => !entry.items.some((item) => item.partReference === "VENDA-DIA"));
     const customerTotal = (customerType: "PF" | "PJ") => detailedSales.filter((entry) => entry.customerType === customerType).reduce((total, entry) => total + partsEntryTotal(entry), 0);
     const destinationMap = new Map<string, { state: string; total: number; pf: number; pj: number }>();
@@ -1751,7 +1751,7 @@ export default function FarolGerencialPage() {
             <article><span>Meta</span><strong>{formatCurrency(balcaoSummary.goal)}</strong><small>{balcaoSummary.goal ? `${formatPercent((balcaoSummary.sold / balcaoSummary.goal) * 100)} atingido · ${formatCurrency(balcaoSummary.dailyGoal)}/dia` : "Sem meta cadastrada"}</small></article>
             <article><span>Vendas realizadas</span><strong>{formatCurrency(balcaoSummary.sold)}</strong><small>Hoje: {formatCurrency(balcaoSummary.todaySales)}</small></article>
             <article><span>Vendas perdidas</span><strong className="bad-text">{formatCurrency(balcaoSummary.lost)}</strong></article>
-            <article><span>Projeção de vendas</span><strong>{formatCurrency(balcaoSummary.expectation)}</strong><small>Média de {formatCurrency(balcaoSummary.salesDailyAverage)}/dia útil</small></article>
+            <article><span>Projeção de vendas</span><strong>{formatCurrency(balcaoSummary.expectation)}</strong><small>Média de {formatCurrency(balcaoSummary.salesDailyAverage)}/dia lançado</small></article>
             <article className="farol-balcao-profile-card">
               <span>Perfil PF e PJ</span>
               <div className="farol-balcao-profile-values"><div><b>PF</b><strong>{formatCurrency(balcaoSummary.pf)}</strong></div><div><b>PJ</b><strong>{formatCurrency(balcaoSummary.pj)}</strong></div></div>

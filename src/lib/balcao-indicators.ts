@@ -27,9 +27,9 @@ export function weekDaysInMonth(month: string, throughDate?: string) {
   return count;
 }
 
-export function calculateBalcaoProjection(month: string, today: string, realized: number, businessDays: number) {
+export function calculateBalcaoProjection(month: string, today: string, realized: number, businessDays: number, salesDates: string[]) {
   const isPastMonth = month < today.slice(0, 7);
-  const elapsedBusinessDays = month === today.slice(0, 7) ? weekDaysInMonth(month, today) : isPastMonth ? businessDays : 0;
-  const dailyAverage = elapsedBusinessDays > 0 ? realized / elapsedBusinessDays : 0;
-  return { elapsedBusinessDays, dailyAverage, projection: isPastMonth ? realized : dailyAverage * businessDays };
+  const reportedDays = new Set(salesDates.filter((date) => date.startsWith(`${month}-`))).size;
+  const dailyAverage = reportedDays > 0 ? realized / reportedDays : 0;
+  return { reportedDays, dailyAverage, projection: isPastMonth ? realized : dailyAverage * businessDays };
 }
