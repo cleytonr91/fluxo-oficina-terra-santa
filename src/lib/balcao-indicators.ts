@@ -13,3 +13,23 @@ export const historicalSalesResults: Record<string, number> = {
   "2026-06": 32151.20,
   "2026-07": 88471.88,
 };
+
+export function weekDaysInMonth(month: string, throughDate?: string) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  if (!year || !monthNumber) return 0;
+  const lastDay = new Date(year, monthNumber, 0).getDate();
+  const limit = throughDate?.startsWith(`${month}-`) ? Math.min(Number(throughDate.slice(8, 10)), lastDay) : lastDay;
+  let count = 0;
+  for (let day = 1; day <= limit; day += 1) {
+    const weekDay = new Date(year, monthNumber - 1, day).getDay();
+    if (weekDay !== 0 && weekDay !== 6) count += 1;
+  }
+  return count;
+}
+
+export function calculateBalcaoProjection(month: string, today: string, realized: number, businessDays: number) {
+  const isPastMonth = month < today.slice(0, 7);
+  const elapsedBusinessDays = month === today.slice(0, 7) ? weekDaysInMonth(month, today) : isPastMonth ? businessDays : 0;
+  const dailyAverage = elapsedBusinessDays > 0 ? realized / elapsedBusinessDays : 0;
+  return { elapsedBusinessDays, dailyAverage, projection: isPastMonth ? realized : dailyAverage * businessDays };
+}

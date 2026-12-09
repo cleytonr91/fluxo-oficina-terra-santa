@@ -4,8 +4,8 @@ import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react"
 import { ProtectedPage } from "@/components/protected-page";
 import { useAuth } from "@/context/auth-context";
 import { downloadFarolPdf } from "@/lib/farol-pdf";
-import { historicalSalesResults } from "@/lib/balcao-indicators";
-import { listVehicleFlowsForMonth, saveFarolChannelRevenue, saveFarolConsultantReport, saveFarolDailyResult, saveFarolGrossProfit, saveFarolMonthlyPlan, saveFarolObservation, saveFarolRevenue, saveFarolServiceProductivity, subscribeFarolChannelRevenue, subscribeFarolConsultantReports, subscribeFarolDailyResultsForMonth, subscribeFarolGrossProfit, subscribeFarolMonthlyPlans, subscribeFarolObservationsForMonth, subscribeFarolRevenue, subscribeFarolServiceProductivity, subscribePartsCounterEntriesForMonth, subscribePartsSalesGoals, type FarolChannelRevenue, type FarolConsultantReport, type FarolDailyResult, type FarolGrossProfit, type FarolMonthlyPlan, type FarolObservation, type FarolOperationalDay, type FarolOperationalDayType, type FarolRevenue, type FarolServiceProductivity } from "@/services/firestore";
+import { calculateBalcaoProjection, historicalSalesResults, weekDaysInMonth } from "@/lib/balcao-indicators";
+import { listVehicleFlowsForMonth, saveFarolChannelRevenue, saveFarolConsultantReport, saveFarolDailyResult, saveFarolGrossProfit, saveFarolMonthlyPlan, saveFarolObservation, saveFarolRevenue, saveFarolServiceProductivity, subscribeFarolChannelRevenue, subscribeFarolConsultantReports, subscribeFarolDailyResultsForMonth, subscribeFarolGrossProfit, subscribeFarolMonthlyPlans, subscribeFarolObservationsForMonth, subscribeFarolRevenue, subscribeFarolServiceProductivity, subscribePartsCounterEntries, subscribePartsSalesGoals, type FarolChannelRevenue, type FarolConsultantReport, type FarolDailyResult, type FarolGrossProfit, type FarolMonthlyPlan, type FarolObservation, type FarolOperationalDay, type FarolOperationalDayType, type FarolRevenue, type FarolServiceProductivity } from "@/services/firestore";
 import type { PartsCounterEntry, PartsSalesGoal, VehicleFlow } from "@/types/domain";
 
 
@@ -91,7 +91,6 @@ type BalcaoSummary = {
   sold: number;
   lost: number;
   expectation: number;
-  projectedOrders: number;
   salesDailyAverage: number;
   goal: number;
   dailyGoal: number;
@@ -243,17 +242,6 @@ function partsEntryDateKey(entry: PartsCounterEntry) {
 
 function partsEntryTotal(entry: PartsCounterEntry) {
   return entry.items.reduce((total, item) => total + item.quantity * item.unitPrice, 0) + (entry.freightAmount ?? 0);
-}
-
-function projectedOrderTotal(entry: PartsCounterEntry, selectedMonth: string) {
-  const monthEnd = `${selectedMonth}-31`;
-  const itemsTotal = entry.items.reduce((total, item) => total + item.quantity * item.unitPrice, 0);
-  const eligibleItemsTotal = entry.items.reduce((total, item) => {
-    if (!item.expectedArrivalDate || item.expectedArrivalDate > monthEnd) return total;
-    return total + item.quantity * item.unitPrice;
-  }, 0);
-  const freightShare = itemsTotal ? (eligibleItemsTotal / itemsTotal) * (entry.freightAmount ?? 0) : 0;
-  return eligibleItemsTotal + freightShare;
 }
 
 function belongsToMonth(vehicle: VehicleFlow, selectedMonth: string) {
@@ -1043,7 +1031,7 @@ export default function FarolGerencialPage() {
   const [activeDailyResult, setActiveDailyResult] = useState(false);
   const [expandedDay, setExpandedDay] = useState<DailyResult | null>(null);
   const dayTriggerRef = useRef<HTMLElement | null>(null);
-  const [dailyResultDraft, setDailyResultDraft] = useState({ day: 1, revision: "", revisionCount: "", generalMechanics: "", alignmentBalancing: "", beauty: "" });
+  const [dailyResultDraft, setDailyResultDraft] = useState({ day: "", revision: "", revisionCount: "", generalMechanics: "", alignmentBalancing: "", beauty: "" });
   const [savingDailyResult, setSavingDailyResult] = useState(false);
   useEffect(() => {
     if (!expandedDay) return;
@@ -1120,13 +1108,13 @@ export default function FarolGerencialPage() {
     setObservationValues(Object.fromEntries(items.map((item) => [item.indicatorKey, item.value ?? ""])));
   }, (currentError) => setError(currentError.message)), [selectedMonth]);
 
-  useEffect(() => subscribePartsCounterEntriesForMonth(selectedMonth, (items) => {
+  useEffect(() => subscribePartsCounterEntries((items) => {
     setPartsEntries(items);
     setRefreshingBalcao(false);
   }, (currentError) => {
     setRefreshingBalcao(false);
     setError(currentError.message);
-  }), [balcaoRefreshToken, selectedMonth]);
+  }), [balcaoRefreshToken]);
   useEffect(() => subscribePartsSalesGoals(setPartsGoals, (currentError) => setError(currentError.message)), [balcaoRefreshToken]);
   useEffect(() => subscribeFarolDailyResultsForMonth(selectedMonth, setDailyResults, (currentError) => setError(currentError.message)), [selectedMonth]);
   useEffect(() => subscribeFarolRevenue(setRevenueEntries, (currentError) => setError(currentError.message)), []);
@@ -1240,22 +1228,19 @@ export default function FarolGerencialPage() {
     const monthEntries = partsEntries.filter((entry) => partsEntryMonth(entry) === selectedMonth);
     const sales = monthEntries.filter((entry) => entry.entryType === "venda");
     const lost = monthEntries.filter((entry) => entry.entryType === "venda_perdida");
-    const orders = partsEntries.filter((entry) => entry.entryType === "pedido");
     const detailedSold = sales.reduce((total, entry) => total + partsEntryTotal(entry), 0);
     const sold = historicalSalesResults[selectedMonth] ?? detailedSold;
     const goalRecord = partsGoals.find((item) => item.month === selectedMonth);
     const goal = goalRecord?.targetAmount ?? 0;
-    const businessDays = goalRecord?.businessDays ?? monthSummary.businessDays;
-    const passedBusinessDays = Math.min(monthSummary.passedDays, businessDays);
-    const remainingBusinessDays = Math.max(0, businessDays - passedBusinessDays);
+    const businessDays = goalRecord?.businessDays ?? weekDaysInMonth(selectedMonth);
     const dailyGoal = businessDays ? goal / businessDays : 0;
-    const salesDailyAverage = passedBusinessDays ? sold / passedBusinessDays : 0;
-    const projectedOrders = orders.reduce((total, entry) => total + projectedOrderTotal(entry, selectedMonth), 0);
     const today = new Date();
     const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    const customerTotal = (customerType: "PF" | "PJ") => sales.filter((entry) => entry.customerType === customerType).reduce((total, entry) => total + partsEntryTotal(entry), 0);
+    const { projection, dailyAverage } = calculateBalcaoProjection(selectedMonth, todayKey, sold, businessDays);
+    const detailedSales = sales.filter((entry) => !entry.items.some((item) => item.partReference === "VENDA-DIA"));
+    const customerTotal = (customerType: "PF" | "PJ") => detailedSales.filter((entry) => entry.customerType === customerType).reduce((total, entry) => total + partsEntryTotal(entry), 0);
     const destinationMap = new Map<string, { state: string; total: number; pf: number; pj: number }>();
-    sales.forEach((entry) => {
+    detailedSales.forEach((entry) => {
       const state = entry.destinationState?.trim().toUpperCase();
       if (!state) return;
       const entryValue = partsEntryTotal(entry);
@@ -1268,9 +1253,8 @@ export default function FarolGerencialPage() {
     return {
       sold,
       lost: lost.reduce((total, entry) => total + partsEntryTotal(entry), 0),
-      expectation: sold + salesDailyAverage * remainingBusinessDays + projectedOrders,
-      projectedOrders,
-      salesDailyAverage,
+      expectation: projection,
+      salesDailyAverage: dailyAverage,
       goal,
       dailyGoal,
       todaySales: sales.filter((entry) => partsEntryDateKey(entry) === todayKey).reduce((total, entry) => total + partsEntryTotal(entry), 0),
@@ -1278,7 +1262,7 @@ export default function FarolGerencialPage() {
       pj: customerTotal("PJ"),
       destinations: [...destinationMap.values()].sort((left, right) => right.total - left.total).slice(0, 3),
     };
-  }, [monthSummary.businessDays, monthSummary.passedDays, partsEntries, partsGoals, selectedMonth]);
+  }, [partsEntries, partsGoals, selectedMonth]);
 
   function refreshBalcaoReport() {
     setRefreshingBalcao(true);
@@ -1415,13 +1399,13 @@ export default function FarolGerencialPage() {
 
   function openDailyResult() {
     if (!canEditReport()) return;
-    const today = new Date();
-    const selectedIsCurrent = selectedMonth === monthKey(today);
-    const firstBusinessDay = financialRows[0] ? Number(financialRows[0].day.slice(0, 2)) : 1;
-    const day = selectedIsCurrent ? Math.min(today.getDate(), new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()) : firstBusinessDay;
-    const existing = dailyResults.find((item) => item.month === selectedMonth && item.day === day);
-    setDailyResultDraft({ day, revision: existing ? String(existing.revision) : "", revisionCount: existing ? String(existing.revisionCount) : "", generalMechanics: existing ? String(existing.generalMechanics) : "", alignmentBalancing: existing ? String(existing.alignmentBalancing) : "", beauty: existing ? String(existing.beauty) : "" });
+    setDailyResultDraft({ day: "", revision: "", revisionCount: "", generalMechanics: "", alignmentBalancing: "", beauty: "" });
     setActiveDailyResult(true);
+  }
+
+  function selectDailyResultDay(day: string) {
+    const existing = day ? dailyResults.find((item) => item.month === selectedMonth && item.day === Number(day)) : undefined;
+    setDailyResultDraft({ day, revision: existing ? String(existing.revision) : "", revisionCount: existing ? String(existing.revisionCount) : "", generalMechanics: existing ? String(existing.generalMechanics) : "", alignmentBalancing: existing ? String(existing.alignmentBalancing) : "", beauty: existing ? String(existing.beauty) : "" });
   }
 
   function openConsultantImport() {
@@ -1463,11 +1447,14 @@ export default function FarolGerencialPage() {
 
   async function saveDailyResult() {
     if (!canEditReport()) return;
+    const day = Number(dailyResultDraft.day);
+    const lastDay = new Date(Number(selectedMonth.slice(0, 4)), Number(selectedMonth.slice(5)), 0).getDate();
+    if (!dailyResultDraft.day || !Number.isInteger(day) || day < 1 || day > lastDay) return;
     setSavingDailyResult(true);
     try {
       await saveFarolDailyResult({
         month: selectedMonth,
-        day: Number(dailyResultDraft.day),
+        day,
         revision: Number(dailyResultDraft.revision.replace(",", ".")),
         revisionCount: Number(dailyResultDraft.revisionCount),
         generalMechanics: Number(dailyResultDraft.generalMechanics.replace(",", ".")),
@@ -1764,11 +1751,12 @@ export default function FarolGerencialPage() {
             <article><span>Meta</span><strong>{formatCurrency(balcaoSummary.goal)}</strong><small>{balcaoSummary.goal ? `${formatPercent((balcaoSummary.sold / balcaoSummary.goal) * 100)} atingido · ${formatCurrency(balcaoSummary.dailyGoal)}/dia` : "Sem meta cadastrada"}</small></article>
             <article><span>Vendas realizadas</span><strong>{formatCurrency(balcaoSummary.sold)}</strong><small>Hoje: {formatCurrency(balcaoSummary.todaySales)}</small></article>
             <article><span>Vendas perdidas</span><strong className="bad-text">{formatCurrency(balcaoSummary.lost)}</strong></article>
-            <article><span>Projeção de vendas</span><strong>{formatCurrency(balcaoSummary.expectation)}</strong><small>Média de {formatCurrency(balcaoSummary.salesDailyAverage)}/dia + {formatCurrency(balcaoSummary.projectedOrders)} em pedidos previstos</small></article>
+            <article><span>Projeção de vendas</span><strong>{formatCurrency(balcaoSummary.expectation)}</strong><small>Média de {formatCurrency(balcaoSummary.salesDailyAverage)}/dia útil</small></article>
             <article className="farol-balcao-profile-card">
               <span>Perfil PF e PJ</span>
               <div className="farol-balcao-profile-values"><div><b>PF</b><strong>{formatCurrency(balcaoSummary.pf)}</strong></div><div><b>PJ</b><strong>{formatCurrency(balcaoSummary.pj)}</strong></div></div>
               <div className="farol-balcao-profile-bar"><i style={{ width: `${balcaoSummary.pf + balcaoSummary.pj ? (balcaoSummary.pf / (balcaoSummary.pf + balcaoSummary.pj)) * 100 : 0}%` }} /></div>
+              <small>Apenas vendas com perfil identificado.</small>
             </article>
             <article className="farol-balcao-destinations-card">
               <span>Destinos das vendas</span>
@@ -2041,16 +2029,16 @@ export default function FarolGerencialPage() {
             <section className="farol-report-modal farol-daily-input-modal" role="dialog" aria-modal="true" aria-labelledby="farol-daily-input-title" onClick={(event) => event.stopPropagation()}>
               <div className="farol-report-modal-head"><div><span>Resumo de Serviços</span><h2 id="farol-daily-input-title">Lançar resultado diário</h2></div><button type="button" onClick={() => setActiveDailyResult(false)} aria-label="Fechar">×</button></div>
               <p className="farol-daily-input-help">Leia também a coluna <strong>Qtde</strong> de Revisão do relatório. OP é calculada automaticamente: Revisão + Mecânica (incluindo as demais categorias) + Alinhamento/Balanceamento. Embelezamento é lançado separadamente.</p>
-              <label><span>Dia</span><input type="number" min="1" max={new Date(Number(selectedMonth.slice(0, 4)), Number(selectedMonth.slice(5)), 0).getDate()} value={dailyResultDraft.day} onChange={(event) => setDailyResultDraft((current) => ({ ...current, day: Number(event.target.value) }))} /></label>
+              <label><span>Dia</span><select value={dailyResultDraft.day} onChange={(event) => selectDailyResultDay(event.target.value)} required><option value="">Selecione o dia</option>{Array.from({ length: new Date(Number(selectedMonth.slice(0, 4)), Number(selectedMonth.slice(5)), 0).getDate() }, (_, index) => <option key={index + 1} value={String(index + 1)}>{String(index + 1).padStart(2, "0")}/{selectedMonth.slice(5)}</option>)}</select></label>
               <div className="farol-daily-input-grid">
-                <label><span>Revisão</span><input inputMode="decimal" value={dailyResultDraft.revision} onChange={(event) => setDailyResultDraft((current) => ({ ...current, revision: event.target.value }))} placeholder="R$ 0,00" /></label>
                 <label><span>Qtde. de revisões</span><input type="number" min="0" step="1" value={dailyResultDraft.revisionCount} onChange={(event) => setDailyResultDraft((current) => ({ ...current, revisionCount: event.target.value }))} placeholder="Ex.: 6" /></label>
+                <label><span>Revisão</span><input inputMode="decimal" value={dailyResultDraft.revision} onChange={(event) => setDailyResultDraft((current) => ({ ...current, revision: event.target.value }))} placeholder="R$ 0,00" /></label>
                 <label><span>Mecânica e demais categorias</span><input inputMode="decimal" value={dailyResultDraft.generalMechanics} onChange={(event) => setDailyResultDraft((current) => ({ ...current, generalMechanics: event.target.value }))} placeholder="R$ 0,00" /></label>
                 <label><span>Alinhamento / balanceamento</span><input inputMode="decimal" value={dailyResultDraft.alignmentBalancing} onChange={(event) => setDailyResultDraft((current) => ({ ...current, alignmentBalancing: event.target.value }))} placeholder="R$ 0,00" /></label>
                 <label><span>Embelezamento</span><input inputMode="decimal" value={dailyResultDraft.beauty} onChange={(event) => setDailyResultDraft((current) => ({ ...current, beauty: event.target.value }))} placeholder="R$ 0,00" /></label>
               </div>
               <div className="farol-daily-input-total"><span>OP calculada</span><strong>{formatCurrency(Number(dailyResultDraft.revision.replace(",", ".")) + Number(dailyResultDraft.generalMechanics.replace(",", ".")) + Number(dailyResultDraft.alignmentBalancing.replace(",", ".")))}</strong><span>EMB</span><strong>{formatCurrency(Number(dailyResultDraft.beauty.replace(",", ".")))}</strong></div>
-              <div className="farol-report-modal-actions"><button type="button" className="ghost-btn" onClick={() => setActiveDailyResult(false)}>Cancelar</button><button type="button" className="primary-btn" onClick={() => void saveDailyResult()} disabled={savingDailyResult}>{savingDailyResult ? "Salvando..." : "Salvar resultado"}</button></div>
+              <div className="farol-report-modal-actions"><button type="button" className="ghost-btn" onClick={() => setActiveDailyResult(false)}>Cancelar</button><button type="button" className="primary-btn" onClick={() => void saveDailyResult()} disabled={savingDailyResult || !dailyResultDraft.day}>{savingDailyResult ? "Salvando..." : "Salvar resultado"}</button></div>
             </section>
           </div>
         )}

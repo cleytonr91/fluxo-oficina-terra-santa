@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ProtectedPage } from "@/components/protected-page";
 import { useAuth } from "@/context/auth-context";
-import { historicalSalesResults } from "@/lib/balcao-indicators";
+import { calculateBalcaoProjection, historicalSalesResults, weekDaysInMonth } from "@/lib/balcao-indicators";
 import {
   createPartsCounterEntry,
   savePartsSalesGoal,
@@ -52,19 +52,6 @@ function formatDate(dateKey: string) {
   return new Intl.DateTimeFormat("pt-BR").format(new Date(`${dateKey}T12:00:00`));
 }
 
-function weekDaysInMonth(month: string, throughDate?: string) {
-  const [year, monthNumber] = month.split("-").map(Number);
-  if (!year || !monthNumber) return 0;
-  const lastDay = new Date(year, monthNumber, 0).getDate();
-  const limit = throughDate?.startsWith(`${month}-`) ? Math.min(Number(throughDate.slice(8, 10)), lastDay) : lastDay;
-  let count = 0;
-  for (let day = 1; day <= limit; day += 1) {
-    const weekDay = new Date(year, monthNumber - 1, day).getDay();
-    if (weekDay !== 0 && weekDay !== 6) count += 1;
-  }
-  return count;
-}
-
 export default function BalcaoPage() {
   const { profile, user } = useAuth();
   const operator = (profile?.name ?? user?.email ?? "OPERADOR").toUpperCase();
@@ -92,12 +79,8 @@ export default function BalcaoPage() {
   const monthSales = useMemo(() => entries.filter((entry) => entry.entryType === "venda" && entryDateKey(entry).slice(0, 7) === month), [entries, month]);
   const detailedTotal = monthSales.reduce((total, entry) => total + entryTotal(entry), 0);
   const realized = historicalSalesResults[month] ?? detailedTotal;
-  const isCurrentMonth = month === today.slice(0, 7);
-  const isPastMonth = month < today.slice(0, 7);
-  const elapsedBusinessDays = isCurrentMonth ? weekDaysInMonth(month, today) : isPastMonth ? visibleBusinessDays : 0;
-  const projection = isPastMonth ? realized : elapsedBusinessDays > 0 ? (realized / elapsedBusinessDays) * visibleBusinessDays : 0;
+  const { elapsedBusinessDays, projection, dailyAverage: averagePerBusinessDay } = calculateBalcaoProjection(month, today, realized, visibleBusinessDays);
   const dailyGoal = visibleBusinessDays > 0 ? visibleGoalAmount / visibleBusinessDays : 0;
-  const averagePerBusinessDay = elapsedBusinessDays > 0 ? realized / elapsedBusinessDays : 0;
   const goalProgress = visibleGoalAmount > 0 ? (realized / visibleGoalAmount) * 100 : 0;
   const projectedProgress = visibleGoalAmount > 0 ? (projection / visibleGoalAmount) * 100 : 0;
   const differenceToGoal = projection - visibleGoalAmount;
