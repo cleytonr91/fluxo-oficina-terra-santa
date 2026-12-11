@@ -103,7 +103,6 @@ export function activeFlowBreakdown(active: VehicleFlow[], day: string) {
     { id: "diagnostico", label: "Diagnósticos", items: [] as VehicleFlow[] },
     { id: "reparo", label: "Reparos gerais", items: [] as VehicleFlow[] },
     { id: "embelezamento", label: "Embelezamento", items: [] as VehicleFlow[] },
-    { id: "servico_indefinido", label: "Não classificado", items: [] as VehicleFlow[] },
   ];
   for (const vehicle of active) {
     const date = vehicle.appointmentDate ?? "";
@@ -113,14 +112,15 @@ export function activeFlowBreakdown(active: VehicleFlow[], day: string) {
       ? vehicle.origin === "passante" ? 1 : vehicle.origin === "agendado" ? 0 : 3 : 3;
     origins[origin].items.push(vehicle);
     const label = (vehicle.serviceLabel ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    // Combined labels count once, using the first matching primary category.
-    const service = /revis/i.test(label) ? 0 : /diagn/i.test(label) ? 1 : /reparo/i.test(label) ? 2
-      : /embelez|lavagem|ducha/i.test(label) ? 3 : 4;
+    // Recall and Combinado belong to repairs, even when another service is mentioned.
+    // General repairs also covers legacy labels outside the three specific categories.
+    const service = /recall|combinado/i.test(label) ? 2 : /revis/i.test(label) ? 0 : /diagn/i.test(label) ? 1 : /reparo/i.test(label) ? 2
+      : /embelez|lavagem|ducha/i.test(label) ? 3 : 2;
     services[service].items.push(vehicle);
   }
   return {
     origins: origins.filter((group, index) => index < 3 || group.items.length > 0),
-    services: services.filter((group, index) => index < 4 || group.items.length > 0),
+    services,
   };
 }
 

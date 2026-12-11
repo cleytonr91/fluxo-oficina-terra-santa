@@ -98,7 +98,11 @@ test('active and previous-day counts exclude immobilized chips and match visible
  assert.equal(domain.activeFlowBreakdown(active,'2026-12-11').origins.find(g=>g.id==='anteriores').items.length,4);
  const released=previous.map(v=>({...v,vehicleImmobilized:false}));
  assert.equal(countable(released,[]).length,15);
- assert.equal(countable([{...previous[0],currentLane:'preparacao_entrega'},{...previous[0],status:'entregue'}],[]).length,0);
+ const ready={...previous[0],currentLane:'preparacao_entrega',origin:'agendado',serviceLabel:'Revisão',readyForDeliveryAt:'2026-12-11T10:00:00-03:00'};
+ const counted=countable([ready,{...previous[0],status:'entregue'},{...ready,vehicleImmobilized:true}],[]);
+ assert.deepEqual(counted,[ready]);
+ for(const groups of Object.values(domain.activeFlowBreakdown(counted,'2026-12-11')))assert.equal(groups.reduce((sum,g)=>sum+g.items.length,0),1);
+ assert.equal(domain.deliveryIndicators(counted,'2026-12-11').today.length,1);
  assert.equal(countable([previous[0]],[previous[0]]).length,0);
 });
 
@@ -120,11 +124,19 @@ test('origin and service breakdowns are exhaustive disjoint partitions of active
  }
  assert.equal(result.origins.find(g=>g.id==='anteriores').items.length,2);
  assert.equal(result.origins.find(g=>g.id==='origem_indefinida').items.length,4);
- assert.equal(result.services.find(g=>g.id==='servico_indefinido').items.length,2);
+ assert.equal(result.services.length,4);
+ assert.equal(result.services.find(g=>g.id==='reparo').items.length,3);
  assert.equal(result.services.find(g=>g.id==='revisao').items.length,2);
  assert.equal(JSON.stringify(vehicles),original);
  assert.equal(domain.activeFlowBreakdown([],day).services.length,4);
  assert.equal(domain.activeFlowBreakdown([],day).origins.length,3);
+});
+
+test('Recall and Combinado count only as repairs with exactly four service groups',()=>{
+ const vehicles=['Recall','Combinado','RECALL / Revisão','Combinado Diagnóstico','Revisão 01','Diagnóstico','Embelezamento','Reparo Geral'].map((serviceLabel,i)=>({id:String(i),serviceLabel}));
+ const services=domain.activeFlowBreakdown(vehicles,'2026-12-11').services;
+ assert.deepEqual(services.map(g=>g.items.length),[1,1,5,1]);
+ assert.deepEqual(services.map(g=>g.id),['revisao','diagnostico','reparo','embelezamento']);
 });
 
 test('lane order uses appointment before receipt and actual receipt afterwards',()=>{
@@ -196,7 +208,7 @@ test('ready timestamp shares the existing movement write budget for service and 
   assert.equal(s.writes[0][1].readyForDeliveryAt,'SERVER_TIME');
  }
  const source=fs.readFileSync('src/components/basic-flow-board.tsx','utf8');
- assert.match(source,/v.currentLane !== "preparacao_entrega" && !noShows.includes/);
+ assert.match(source,/v.status === "ativo" && !noShows.includes/);
 });
 test('date changes reuse active listener, reject stale callbacks and clean up',async()=>{
  const s=setup(), results=[], errors=[];

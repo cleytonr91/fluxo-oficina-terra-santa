@@ -83,7 +83,7 @@ export function BasicFlowBoard() {
     return `${v.clientName ?? ""} ${v.plate ?? ""} ${v.chassi ?? ""}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
   });
   const noShows = filtered.filter(v => isBasicNoShow(v, now));
-  const active = filtered.filter(v => !v.vehicleImmobilized && v.status === "ativo" && v.currentLane !== "preparacao_entrega" && !noShows.includes(v));
+  const active = filtered.filter(v => !v.vehicleImmobilized && v.status === "ativo" && !noShows.includes(v));
   const deliveries = deliveryIndicators(filtered, day);
   const attention = (v: VehicleFlow) => v.status === "ativo" && (v.customerWaits || v.priority === "alta" || v.budgetStatus === "aguardando" || v.roadTestRequired || (dateValue(v.promisedDeliveryAt)?.getTime() ?? Infinity) < now.getTime());
   const breakdown = activeFlowBreakdown(active, day);
