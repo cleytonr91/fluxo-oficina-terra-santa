@@ -85,6 +85,48 @@ test('immobilized chips only appear in their filter and return to their unchange
  assert.match(source,/const visible = visibleByImmobilization\(/);
 });
 
+test('active and previous-day counts exclude immobilized chips and match visible items',()=>{
+ const source=fs.readFileSync('src/components/basic-flow-board.tsx','utf8');
+ const expression=source.match(/const active = ([^;]+);/)[1];
+ const countable=new Function('filtered','noShows',`return ${expression};`);
+ const previous=Array.from({length:15},(_,i)=>({id:String(i),status:'ativo',currentLane:'aguardando_servico',appointmentDate:'2026-12-10',vehicleImmobilized:i>=4}));
+ const active=countable(previous,[]);
+ assert.equal(active.length,4);
+ assert.deepEqual(active,domain.visibleByImmobilization(previous,false));
+ assert.equal(domain.visibleByImmobilization(previous,true).length,11);
+ assert.match(source,/activeFlowBreakdown\(active, day\)/);
+ assert.equal(domain.activeFlowBreakdown(active,'2026-12-11').origins.find(g=>g.id==='anteriores').items.length,4);
+ const released=previous.map(v=>({...v,vehicleImmobilized:false}));
+ assert.equal(countable(released,[]).length,15);
+ assert.equal(countable([{...previous[0],currentLane:'preparacao_entrega'},{...previous[0],status:'entregue'}],[]).length,0);
+ assert.equal(countable([previous[0]],[previous[0]]).length,0);
+});
+
+test('origin and service breakdowns are exhaustive disjoint partitions of active vehicles',()=>{
+ const day='2026-12-11';
+ const inputs=[
+  ['agendado',day,'Revisão e diagnóstico'],['passante',day,'Diagnóstico / Reparo'],
+  ['passante','2026-12-10','Reparo e lavagem'],['agendado','2026-12-10','Embelezamento'],
+  [undefined,day,'Ducha'],['passante',undefined,undefined],['agendado','2026-02-30','Recall'],
+  ['agendado','2026-12-12','Lavagem'],['agendado',day,'REVISÃO 01'],
+ ];
+ const vehicles=inputs.map(([origin,appointmentDate,serviceLabel],i)=>({id:String(i),origin,appointmentDate,serviceLabel}));
+ const original=JSON.stringify(vehicles);
+ const result=domain.activeFlowBreakdown(vehicles,day);
+ for(const groups of [result.origins,result.services]) {
+  const ids=groups.flatMap(g=>g.items.map(v=>v.id));
+  assert.equal(ids.length,vehicles.length);assert.equal(new Set(ids).size,vehicles.length);
+  assert.deepEqual(ids.sort(),vehicles.map(v=>v.id).sort());
+ }
+ assert.equal(result.origins.find(g=>g.id==='anteriores').items.length,2);
+ assert.equal(result.origins.find(g=>g.id==='origem_indefinida').items.length,4);
+ assert.equal(result.services.find(g=>g.id==='servico_indefinido').items.length,2);
+ assert.equal(result.services.find(g=>g.id==='revisao').items.length,2);
+ assert.equal(JSON.stringify(vehicles),original);
+ assert.equal(domain.activeFlowBreakdown([],day).services.length,4);
+ assert.equal(domain.activeFlowBreakdown([],day).origins.length,3);
+});
+
 test('lane order uses appointment before receipt and actual receipt afterwards',()=>{
  const make=(id,time,extra={})=>({id,currentLane:'preparacao_confirmada',appointmentDate:'2026-09-30',appointmentTime:time,...extra});
  const ids=items=>domain.sortFlowLane(items,'2026-09-30').map(v=>v.id);

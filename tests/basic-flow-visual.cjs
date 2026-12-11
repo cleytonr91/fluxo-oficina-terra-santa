@@ -79,6 +79,11 @@ async function main(){
    if(await page.getByRole('button',{name:'Abrir menu de páginas'}).count()!==1)throw Error('Missing original menu');
    if(await page.getByRole('button',{name:'+ Passante',exact:true}).count()!==1)throw Error('Missing restored walk-in button');
    if(await page.locator('.flow-metrics').count()!==1)throw Error('Missing original metrics');
+   const total=Number(await page.locator('.flow-total strong').textContent());
+   for(const group of await page.locator('.flow-metric-group').all()) {
+    const sum=await group.locator('.metric-line-btn b').evaluateAll(nodes=>nodes.reduce((sum,n)=>sum+Number(n.textContent),0));
+    if(sum!==total)throw Error('Breakdown does not equal active total');
+   }
    if(await page.locator('.flow-status-strip .flow-metric').count()!==6)throw Error('Expected six status indicators');
    for(const label of ['Prontos — dias anteriores','Prontos — hoje','Entregues aos clientes']) {
     const metric=page.locator('.flow-status-strip button').filter({hasText:label});

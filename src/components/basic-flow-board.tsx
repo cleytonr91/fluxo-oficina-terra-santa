@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { AppHeader } from "@/components/app-header";
 import { useAuth } from "@/context/auth-context";
-import { basicConsultants, basicFlowDayVehicles, basicLanes, basicTargets, basicTechnicians, canOperateBasic, clientWhatsappUrl, deliveryIndicators, isBasicNoShow, localDay, sortFlowLane, visibleByImmobilization } from "@/lib/basic-flow";
+import { activeFlowBreakdown, basicConsultants, basicFlowDayVehicles, basicLanes, basicTargets, basicTechnicians, canOperateBasic, clientWhatsappUrl, deliveryIndicators, isBasicNoShow, localDay, sortFlowLane, visibleByImmobilization } from "@/lib/basic-flow";
 import { BasicMoveInput, moveBasicVehicle, createBasicFlowSubscription } from "@/services/basic-flow";
 import { canAddBasicWalkIn } from "@/services/basic-walk-in";
 import type { FlowLane, VehicleFlow, WashType } from "@/types/domain";
@@ -83,17 +83,11 @@ export function BasicFlowBoard() {
     return `${v.clientName ?? ""} ${v.plate ?? ""} ${v.chassi ?? ""}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
   });
   const noShows = filtered.filter(v => isBasicNoShow(v, now));
-  const active = filtered.filter(v => v.status === "ativo" && v.currentLane !== "preparacao_entrega" && !noShows.includes(v));
+  const active = filtered.filter(v => !v.vehicleImmobilized && v.status === "ativo" && v.currentLane !== "preparacao_entrega" && !noShows.includes(v));
   const deliveries = deliveryIndicators(filtered, day);
   const attention = (v: VehicleFlow) => v.status === "ativo" && (v.customerWaits || v.priority === "alta" || v.budgetStatus === "aguardando" || v.roadTestRequired || (dateValue(v.promisedDeliveryAt)?.getTime() ?? Infinity) < now.getTime());
-  const groups = [
-    { id: "agendados", label: "Agendados", items: active.filter(v => v.origin !== "passante" && v.appointmentDate === day) },
-    { id: "passantes", label: "Passantes", items: active.filter(v => v.origin === "passante" && v.appointmentDate === day) },
-    { id: "anteriores", label: "Dias anteriores", items: active.filter(v => v.appointmentDate && v.appointmentDate < day) },
-    { id: "revisao", label: "Revisões", items: active.filter(v => /revis/i.test(v.serviceLabel ?? "")) },
-    { id: "diagnostico", label: "Diagnósticos", items: active.filter(v => /diagn/i.test(v.serviceLabel ?? "")) },
-    { id: "reparo", label: "Reparos gerais", items: active.filter(v => /reparo/i.test(v.serviceLabel ?? "")) },
-    { id: "embelezamento", label: "Embelezamento", items: active.filter(v => /embelez|lavagem/i.test(v.serviceLabel ?? "")) },
+  const breakdown = activeFlowBreakdown(active, day);
+  const statusGroups = [
     { id: "noShow", label: "No-show", items: noShows },
     { id: "attention", label: "Em atenção", items: active.filter(attention) },
     { id: "immobilized", label: "Imobilizados", items: visibleByImmobilization(filtered, true) },
@@ -101,6 +95,7 @@ export function BasicFlowBoard() {
     { id: "readyToday", label: "Prontos — hoje", items: deliveries.today },
     { id: "delivered", label: "Entregues aos clientes", items: deliveries.delivered },
   ];
+  const groups = [...breakdown.origins, ...breakdown.services, ...statusGroups];
   const visible = visibleByImmobilization(metric === "todos" ? filtered : metric === "readyUnknown" ? deliveries.unknown : groups.find(group => group.id === metric)?.items ?? [], metric === "immobilized");
   const visibleNoShows = sortFlowLane(noShows.filter(v => visible.includes(v)), day);
   const loadingMessage = error ? "Carregamento interrompido. Confira o aviso acima." : "Carregando veículos...";
@@ -165,9 +160,9 @@ export function BasicFlowBoard() {
     <main className={`flow-page ${styles.restored}`}>
     <section className="flow-metrics flow-day-panel">
       <button className={`flow-metric flow-total active ${metric === "todos" ? "selected-total" : ""}`} onClick={() => setMetric("todos")}><span>Fluxo do dia</span><strong>{active.length}</strong><small>veículos em atuação hoje</small></button>
-      <div className="flow-metric-group"><strong>Origem do fluxo</strong>{groups.slice(0, 3).map(metricLine)}</div>
-      <div className="flow-metric-group service-group"><strong>Tipo do serviço</strong>{groups.slice(3, 7).map(metricLine)}</div>
-      <div className="flow-status-strip">{groups.slice(7).map(group => <button key={group.id} className={`flow-metric mini ${["noShow", "immobilized"].includes(group.id) ? "danger" : ""} ${metric === group.id ? "selected" : ""}`} onClick={() => setMetric(metric === group.id ? "todos" : group.id)}><strong>{group.items.length}</strong><span>{group.label}</span></button>)}</div>
+<div className="flow-metric-group"><strong>Origem do fluxo</strong>{breakdown.origins.map(metricLine)}</div>
+      <div className="flow-metric-group service-group"><strong>Tipo do serviço</strong>{breakdown.services.map(metricLine)}</div>
+      <div className="flow-status-strip">{statusGroups.map(group => <button key={group.id} className={`flow-metric mini ${["noShow", "immobilized"].includes(group.id) ? "danger" : ""} ${metric === group.id ? "selected" : ""}`} onClick={() => setMetric(metric === group.id ? "todos" : group.id)}><strong>{group.items.length}</strong><span>{group.label}</span></button>)}</div>
       <div className="flow-filter-stack"><strong>Filtros</strong><label className="flow-filter compact"><span>Consultor</span><select value={consultant} onChange={e => setConsultant(e.target.value)}><option value="">Todos</option>{basicConsultants.map(name => <option key={name}>{name}</option>)}</select></label><label className="flow-filter compact"><span>Técnico</span><select value={technicianFilter} onChange={e => setTechnicianFilter(e.target.value)}><option value="">Todos</option>{basicTechnicians.map(name => <option key={name}>{name}</option>)}</select></label><label className="flow-filter compact flow-plate-filter"><span>Pesquisa</span><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Nome, placa ou chassi" /></label></div>
     </section>
     {deliveries.unknown.length > 0 && <button type="button" className={styles.unknownReady} onClick={() => setMetric(metric === "readyUnknown" ? "todos" : "readyUnknown")}>{deliveries.unknown.length} pronto(s) com data não identificada · pendentes de entrega</button>}
