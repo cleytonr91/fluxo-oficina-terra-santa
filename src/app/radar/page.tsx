@@ -423,6 +423,27 @@ const channelDefinitions: Array<Omit<ChannelRevenue, "total">> = [
 ];
 
 const openServiceOrderSnapshots: Record<string, OpenServiceOrder[]> = {
+  "2026-12": [
+    { code: "A2", description: "Acessório showroom", nature: "E", category: "Acessórios", total: 17000, quantity: 3 },
+    { code: "AC", description: "Acessórios cortesia", nature: "E", category: "Acessórios", total: 10510.34, quantity: 5 },
+    { code: "DC", description: "Débito cortesia", nature: "I", category: "Interna", total: 5405.78, quantity: 5 },
+    { code: "DI", description: "Débito interno", nature: "I", category: "Interna", total: 20800.77, quantity: 16 },
+    { code: "DS", description: "Débito seminovos", nature: "I", category: "Interna", total: 0, quantity: 5 },
+    { code: "EC", description: "Embelezamento cortesia", nature: "E", category: "Interna", total: 4289.67, quantity: 11 },
+    { code: "EO", description: "Embelezamento oficina", nature: "E", category: "Embelezamento", total: 2748.46, quantity: 16 },
+    { code: "ES", description: "Embelezamento seminovos", nature: "E", category: "Embelezamento", total: 200, quantity: 1 },
+    { code: "IA", description: "Interno acessórios", nature: "I", category: "Interna", total: 912.33, quantity: 5 },
+    { code: "IE", description: "Interno embelezamento", nature: "I", category: "Interna", total: 400, quantity: 3 },
+    { code: "S2", description: "Funilaria e pintura", nature: "E", category: "Funilaria", total: 92422.86, quantity: 13 },
+    { code: "S3", description: "Mecânica", nature: "E", category: "Outros", total: 4360.8, quantity: 1 },
+    { code: "V2", description: "Garantia", nature: "G", category: "Garantia", total: 56064.12, quantity: 23 },
+    { code: "V3", description: "1ª revisão gratuita de 10.000 km", nature: "G", category: "Revisão", total: 1527.12, quantity: 12 },
+    { code: "V4", description: "2ª revisão gratuita de 20.000 km", nature: "G", category: "Garantia", total: 0, quantity: 4 },
+    { code: "V5", description: "Revisão periódica HMB", nature: "E", category: "Revisão", total: 47558.18, quantity: 107 },
+    { code: "V6", description: "Expresso", nature: "E", category: "Outros", total: 29594.44, quantity: 76 },
+    { code: "V7", description: "Recall", nature: "G", category: "Garantia", total: 81.81, quantity: 15 },
+    { code: "V8", description: "Campanha", nature: "G", category: "Garantia", total: 24065.87, quantity: 13 },
+  ],
   "2026-11": [
     { code: "AC", description: "Acessórios cortesia", nature: "E", category: "Acessórios", total: 10510.34, quantity: 5 },
     { code: "DC", description: "Débito cortesia", nature: "I", category: "Interna", total: 5294.66, quantity: 5 },
