@@ -610,6 +610,57 @@ const serviceReportSnapshots: Record<string, { revisions: number; revisionSales:
 };
 
 const consultantServicePerformance: Record<string, ConsultantServicePerformance[]> = {
+  "2026-12": [
+    {
+      id: "295",
+      name: "Eliane Ribeiro",
+      revisions: 30,
+      revisionSales: 11296.71,
+      additionalSales: 10970.26,
+      beautySales: 6134.82,
+      details: [
+        { category: "Adicionais", tmo: "AB-HMB", service: "Alinhamento e balanceamento", quantity: 14, amount: 2709.28 },
+        { category: "Adicionais", tmo: "DIE-HMB", service: "Descarbonização", quantity: 4, amount: 1800 },
+        { category: "Adicionais", tmo: "FF-HMB", service: "Substituição e limpeza do fluido de freio", quantity: 5, amount: 1316.48 },
+        { category: "Adicionais", tmo: "HG-HMB", service: "Higienização / sanitização do ar", quantity: 2, amount: 200 },
+        { category: "Adicionais", tmo: "LCE-HMB", service: "Limpeza de caixa evaporadora", quantity: 11, amount: 2750 },
+        { category: "Adicionais", tmo: "LL-HMB", service: "Limpeza e lubrificação das lonas de freio", quantity: 5, amount: 1394.5 },
+        { category: "Adicionais", tmo: "PFD-HMB", service: "Substituição das pastilhas de freio dianteiras", quantity: 1, amount: 200 },
+        { category: "Adicionais", tmo: "SV-HMB", service: "Substituição das velas", quantity: 4, amount: 600 },
+        { category: "Embelezamento", tmo: "CC-HMB-PCBG20", service: "Película pro carbono G20", quantity: 2, amount: 950 },
+        { category: "Embelezamento", tmo: "CC-HMB-PTG35", service: "Película térmica G35", quantity: 1, amount: 500 },
+        { category: "Embelezamento", tmo: "EST01", service: "Lavagem de motor verniz", quantity: 19, amount: 2884.82 },
+        { category: "Embelezamento", tmo: "EST05", service: "Lavagem dos bancos e hidratação", quantity: 4, amount: 950 },
+        { category: "Embelezamento", tmo: "EST12", service: "Lavagem simples + aspiração", quantity: 4, amount: 400 },
+        { category: "Embelezamento", tmo: "EST26", service: "Polimento", quantity: 1, amount: 450 },
+      ],
+    },
+    {
+      id: "1395",
+      name: "Rosangela Soares",
+      revisions: 54,
+      revisionSales: 23159.78,
+      additionalSales: 13706.36,
+      beautySales: 7225,
+      details: [
+        { category: "Adicionais", tmo: "AB-HMB", service: "Alinhamento e balanceamento", quantity: 24, amount: 4627.22 },
+        { category: "Adicionais", tmo: "DIE-HMB", service: "Descarbonização", quantity: 4, amount: 1750 },
+        { category: "Adicionais", tmo: "FF-HMB", service: "Substituição e limpeza do fluido de freio", quantity: 2, amount: 468 },
+        { category: "Adicionais", tmo: "HG-HMB", service: "Higienização / sanitização do ar", quantity: 17, amount: 2490 },
+        { category: "Adicionais", tmo: "LA-HMB", service: "Limpeza do sistema de arrefecimento", quantity: 1, amount: 250 },
+        { category: "Adicionais", tmo: "LCE-HMB", service: "Limpeza de caixa evaporadora", quantity: 15, amount: 1360 },
+        { category: "Adicionais", tmo: "LL-HMB", service: "Limpeza e lubrificação das lonas de freio", quantity: 4, amount: 1172.14 },
+        { category: "Adicionais", tmo: "PFD-HMB", service: "Substituição das pastilhas de freio dianteiras", quantity: 3, amount: 499 },
+        { category: "Adicionais", tmo: "SC-HMB", service: "Substituição das correias", quantity: 2, amount: 350 },
+        { category: "Adicionais", tmo: "SV-HMB", service: "Substituição das velas", quantity: 4, amount: 740 },
+        { category: "Embelezamento", tmo: "CC-HMB-PTPBG35", service: "Película térmica para-brisa G35", quantity: 1, amount: 500 },
+        { category: "Embelezamento", tmo: "EST01", service: "Lavagem de motor verniz", quantity: 27, amount: 3890 },
+        { category: "Embelezamento", tmo: "EST03", service: "Lavagem dos bancos", quantity: 2, amount: 750 },
+        { category: "Embelezamento", tmo: "EST05", service: "Lavagem dos bancos e hidratação", quantity: 5, amount: 1500 },
+        { category: "Embelezamento", tmo: "EST12", service: "Lavagem simples + aspiração", quantity: 8, amount: 585 },
+      ],
+    },
+  ],
   "2026-11": [
     {
       id: "295",
