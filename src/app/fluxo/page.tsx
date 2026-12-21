@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { LIMITED_OPERATION } from "@/lib/limited-operation";
+import { ManualOsButton } from "@/components/manual-os-button";
 import { BasicFlowBoard } from "@/components/basic-flow-board";
 import { ProtectedPage } from "@/components/protected-page";
 import { RoadTestFormModal } from "@/components/road-test-form-modal";
@@ -723,6 +724,7 @@ function FlowChip({
           </span>
         )}
         {vehicle.budgetStatus === "realizado" && <span className="tag">{partAvailabilityIcon(vehicle.partAvailability)} Peças</span>}
+        <ManualOsButton vehicle={vehicle} noShow={isActiveNoShow(vehicle)} />
         {partOrder && onPartOrder && (
           <button
             type="button"

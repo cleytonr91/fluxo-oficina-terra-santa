@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checklist de recebimento</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6fa;color:#162e43;font:15px/1.4 Arial,sans-serif}
+main{max-width:960px;margin:auto;padding:16px}h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 10px}
+header,section{padding:16px;background:white;border:1px solid #d4e1ed;border-radius:7px;margin-bottom:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+button{background:#002c5f;border:0;color:white;font-weight:bold;border-radius:5px;padding:11px;cursor:pointer}
+button:disabled{opacity:.55}article button:last-child,#extra-photo{color:#002c5f;background:#eaf3fc}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}
+label{display:flex;align-items:center;gap:8px;min-height:36px}input{width:19px;height:19px;accent-color:#002c5f}
+textarea{width:100%;padding:10px;font:inherit;border:1px solid #bccddd;border-radius:5px}
+#identity{overflow-wrap:anywhere}#notes-print{display:none;white-space:pre-wrap;overflow-wrap:anywhere}
+#photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:9px;margin:12px 0}
+#photo-grid article{border:1px solid #bfd1df;padding:10px;border-radius:6px;display:grid;gap:8px;align-content:start}
+#photo-grid img{width:100%;height:142px;object-fit:contain;background:#eef4fa}
+#photo-grid button{padding:8px;font-size:14px}
+#photo-grid [hidden],#photo-print{display:none}
+@media print{
+ #photo-print:not(:empty){display:block;break-before:page}
+ #photo-print figure{margin:0 0 5mm;break-inside:avoid}
+ #photo-print img{width:100%;height:115mm;object-fit:contain}
+}
+@media print{body{background:white}main{padding:0}button,textarea,#photos{display:none}#notes-print{display:block}section,header{break-inside:avoid}}
+</style></head><body><main>
+<header><h1>Checklist de recebimento</h1><button id="print">Imprimir / Salvar PDF</button></header>
+<section><h2>Veículo e atendimento</h2><div class="grid" id="identity"></div></section>
+<section><h2>Itens presentes no veículo</h2><div class="grid">
+<label><input type="checkbox">CRLV</label>
+<label><input type="checkbox">Chave reserva</label>
+<label><input type="checkbox">Manual do proprietário</label>
+<label><input type="checkbox">Estepe / macaco / chave</label>
+<label><input type="checkbox">Tapetes</label>
+<label><input type="checkbox">Multimídia / rádio</label>
+<label><input type="checkbox">Antena / calotas</label>
+<label><input type="checkbox">Objetos de valor</label>
+</div><label for="notes">Avarias aparentes, pertences e observações</label>
+<textarea id="notes" rows="3" maxlength="1000"></textarea><div id="notes-print"></div></section>
+<section id="photos"><h2>Fotos do recebimento</h2>
+<div id="photo-grid"></div>
+<button type="button" id="extra-photo">Adicionar outra foto</button>
+</section>
+<section id="finish-panel">
+<p id="photo-status" role="status">Drive indisponível. As fotos são temporárias. Salve o PDF antes de fechar.</p>
+<button type="button" id="finish" hidden disabled>Finalizar checklist</button>
+</section>
+<style>@media print{#finish-panel{display:none!important}}</style>
+<div id="photo-print"></div></main>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const photoGrid=el("photo-grid");
+function photoSlot(title){
+  const slot=document.createElement("article"),label=document.createElement("strong");
+  const img=document.createElement("img"),take=document.createElement("button"),remove=document.createElement("button");
+  label.textContent=img.alt=title;
+  take.type=remove.type="button";
+  take.textContent="Tirar foto";
+  remove.textContent="Remover";
+  img.hidden=remove.hidden=true;
+  take.onclick=()=>{
+    const picker=document.createElement("input");
+    picker.type="file";picker.accept="image/*";picker.capture="environment";
+    picker.hidden=true;document.body.append(picker);
+    picker.oncancel=()=>picker.remove();
+    picker.onchange=async()=>{
+      const file=picker.files[0];
+      picker.remove();
+      if(!file)return;
+      take.disabled=true;
+      try{
+        const raw=new Image();
+        raw.src=await new Promise((resolve,reject)=>{
+          const reader=new FileReader();
+          reader.onload=()=>resolve(reader.result);
+          reader.onerror=reject;
+          reader.readAsDataURL(file);
+        });
+        await raw.decode();
+        const scale=Math.min(1,1800/Math.max(raw.naturalWidth,raw.naturalHeight));
+        const canvas=document.createElement("canvas");
+        canvas.width=Math.max(1,Math.round(raw.naturalWidth*scale));
+        canvas.height=Math.max(1,Math.round(raw.naturalHeight*scale));
+        canvas.getContext("2d").drawImage(raw,0,0,canvas.width,canvas.height);
+        img.src=canvas.toDataURL("image/jpeg",0.88);
+        img.hidden=remove.hidden=false;
+        take.textContent="Refazer foto";
+      }catch{alert("Não foi possível abrir a foto. Tente JPEG ou PNG.");}
+      finally{take.disabled=false;}
+    };
+    picker.click();
+  };
+  remove.onclick=()=>{
+    img.removeAttribute("src");img.hidden=remove.hidden=true;
+    take.textContent="Tirar foto";el("photo-print").replaceChildren();
+  };
+  slot.append(label,img,take,remove);photoGrid.append(slot);
+}
+function resetPhotos(){
+  photoGrid.replaceChildren();el("photo-print").replaceChildren();
+  ["Frente","Traseira","Lateral esquerda","Lateral direita","Painel e quilometragem","Avarias"].forEach(photoSlot);
+}
+resetPhotos();
+el("extra-photo").onclick=()=>{
+  if(photoGrid.childElementCount>=20){alert("Limite de 20 fotos por checklist.");return}
+  photoSlot("Foto adicional "+(photoGrid.childElementCount-5));
+};
+let port,sending=false,saved=false;
+const batch=crypto.randomUUID();
+function finishState(message,done=false){
+  sending=false;saved=done;
+  el("photo-status").textContent=message;
+  for(const control of document.querySelectorAll("input,textarea,button:not(#print)"))control.disabled=done;
+}
+window.addEventListener("message",event=>{
+  if(port||event.source!==window.parent||window.parent===window||event.origin!==location.origin||
+    event.data?.type!=="checklist-channel"||!event.ports[0])return;
+  port=event.ports[0];
+  const preview=event.data.preview===true;
+  port.onmessage=({data})=>{
+    if(preview){finishState("Simulação com "+data.count+" foto(s). Nenhum arquivo foi enviado ao Drive.");return;}
+    if(data.saved===true)finishState("Checklist e fotos salvos no Drive. Consulte o PDF pelo chip.",true);
+    else finishState("Envio não confirmado. "+(data.error||"Tente novamente."));
+  };
+  el("finish").hidden=false;
+  el("finish").disabled=false;
+  el("photo-status").textContent=preview?"Prévia local. Finalizar simula o envio sem gravar arquivos.":"O checklist e as fotos ainda não foram enviados ao Drive.";
+});
+el("finish").onclick=async()=>{
+  if(!port||sending||saved)return;
+  if(photoGrid.querySelector("button:disabled")){alert("Aguarde o processamento das fotos.");return}
+  sending=true;
+  el("photo-status").textContent="Preparando o checklist e enviando ao Drive…";
+  for(const control of document.querySelectorAll("input,textarea,button:not(#print)"))control.disabled=true;
+  try{
+    const photos=[];
+    const images=Array.from(photoGrid.querySelectorAll("img"));
+    const count=images.filter(img=>img.hasAttribute("src")).length;
+    for(const [index,img] of images.entries()){
+      if(!img.hasAttribute("src"))continue;
+      await img.decode();
+      const canvas=document.createElement("canvas");
+      let blob;
+      for(const scale of [1,.8,.6,.45,.3]){
+        canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+        canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+        canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+        blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.87));
+        if(blob&&blob.size<=3500000/count)break;
+      }
+      if(!blob||blob.size>3500000/count)throw Error("Fotos muito grandes.");
+      photos.push({index,blob});
+    }
+    const checks=Array.from(document.querySelectorAll('input[type="checkbox"]'),item=>item.checked?"1":"0").join("");
+    port.postMessage({type:"save",batch,photos,checks,notes:el("notes").value});
+  }catch{finishState("Falha ao preparar as fotos. Confira os arquivos e tente novamente.");}
+};
+let plate="";
+window.addEventListener("message",event=>{
+  if(event.source!==window.parent||window.parent===window||event.origin!==location.origin||
+     event.data?.type!=="fluxo-checklist"||el("identity").childElementCount)return;
+  const fields=event.data.fields||{};
+  for(const [key,title] of Object.entries({client:"Cliente",plate:"Placa",vehicle:"Modelo",vin:"Chassi",consultor:"Consultor"})){
+    const raw=String(fields[key]??"").trim();
+    const value=/^(null|undefined)?$/i.test(raw)?"Não informado":raw;
+    if(key==="plate")plate=value;
+    const item=document.createElement("div"),label=document.createElement("strong");
+    label.textContent=title;item.append(label,document.createElement("br"),value);el("identity").append(item);
+  }
+});
+function preparePrint(){
+  el("notes-print").textContent=el("notes").value;
+  const annex=el("photo-print");
+  annex.replaceChildren();
+  for(const img of photoGrid.querySelectorAll("img[src]")){
+    const figure=document.createElement("figure"),caption=document.createElement("figcaption");
+    caption.textContent=[img.alt,plate].join(" · ");
+    figure.append(caption,img.cloneNode());annex.append(figure);
+  }
+}
+window.addEventListener("beforeprint",preparePrint);
+el("print").onclick=()=>{preparePrint();window.print()};
+</script></body></html>

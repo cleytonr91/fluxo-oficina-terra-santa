@@ -769,3 +769,26 @@ As leituras da agenda compartilhada continuam limitadas ao dia selecionado (201)
 A Preparacao aceita XLS, XLSX e PDF detalhado Lista Evento Agendamento do Syonet. PDF.js e carregado apenas ao selecionar PDF; a extracao usa as coordenadas visuais corrigidas pela rotacao da pagina. O conversor conserva os campos do agendamento, consultor e observacoes e reutiliza o parser e as validacoes existentes. Limites: 20 MB e 100 paginas. PDF sem texto selecionavel, protegido por senha ou com registro incompleto nao e importado silenciosamente.
 
 Impacto Firebase: zero consultas, listeners ou gravacoes novos para ler o arquivo. Salvar continua usando o fluxo existente (1 leitura por evento, ate 2 em reagendamento, e 1 gravacao apenas para novo registro; retries de transacao podem repetir leituras). Nenhum processamento agendado ou envio automatico ao Fluxo foi adicionado.
+
+## O.S. de contingência (chip do Fluxo, Aracaju)
+
+- Em **Fluxo da Oficina**, todos os usuários com acesso ao Fluxo, inclusive por permissão personalizada, podem abrir a **O.S. manual** no chip ativo. O botão não aparece na página de Preparação, em no-show ou em chips encerrados.
+- A abertura preenche, quando disponíveis, nome, telefone, modelo, placa, chassi e consultor com dados do chip. Os campos são editáveis e transferidos só entre janelas da mesma origem, em memória, sem parâmetros na URL ou salvamento automático. Sem acesso ao Fluxo, use a cópia offline separada.
+- A O.S. começa com uma solicitação. O botão **Adicionar solicitação** cria campos numerados, que podem ser removidos. A impressão inclui só os campos preenchidos, em ordem, sem números vazios.
+- Em Observações, cada solicitação tem uma resposta técnica numerada, que acompanha o item ao renumerar e imprimir. As respostas ficam apenas em Observações também no PDF. O técnico pode responder no mesmo formulário aberto ou na via impressa; não há troca de sessão nem sincronização entre perfis.
+- Serviços e peças admitem linhas adicionais e remoção individual, com recálculo e impressão das linhas incluídas.
+- A busca de itens usa somente código e descrição; o catálogo interno é carregado por CSV local, mantido em memória e não acompanha o HTML público. Não importa preços nem confirma aplicação ou estoque.
+- Impressão A4 inspirada no padrão de Aracaju, com cabeçalho, identificação, solicitações, serviços, produtos, fechamento, assinaturas e comprovante destacável. O valor de franquia é informativo; o total líquido usa os descontos explícitos por linha.
+- A recepção controla o número provisório; o formulário não reserva números, não grava dados em nuvem ou no navegador e não altera agenda, contas, OS oficiais ou indicadores.
+- O operador imprime ou salva o PDF antes de fechar a aba e guarda a via assinada em local autorizado. Quando o sistema oficial retornar, o consultor confere se a OS já existe, regulariza uma única vez e vincula o número oficial ao documento.
+- Impacto Firebase: zero novas leituras, listeners, transações, rotinas automáticas ou gravações. O formulário estático não chama rede; abrir e preencher não consulta o ERP.
+
+## Checklist de recebimento
+
+O botão Checklist abre um formulário separado da O.S. no chip ativo. Os itens, observações e fotos ficam em memória até finalizar ou fechar. Sem confirmação, use Imprimir / Salvar PDF antes de descartar. A prévia local apenas simula o envio.
+
+Finalizar envia até 20 fotos JPEG redimensionadas (até 3,5 MB no conjunto) e as respostas ao servidor. A rota /api/checklist verifica o token Firebase, perfil ativo e acesso ao Fluxo, consulta o chip e usa os dados dele para montar o PDF. O servidor cria uma subpasta privada por envio com data, placa e identificador, confere o SHA-256 dos arquivos e marca a pasta como concluída por último. Uma nova tentativa na mesma tela com conteúdo igual busca a pasta do envio anterior. Consultar PDF baixa o último checklist concluído do chip, inclusive depois da entrega.
+
+Configuração exclusiva do servidor: Firebase Admin e CHECKLIST_GOOGLE_CLIENT_ID, CHECKLIST_GOOGLE_CLIENT_SECRET e CHECKLIST_GOOGLE_REFRESH_TOKEN. Autorizar a conta responsável pela pasta privada no Google Drive, com a API Drive habilitada e permissão de leitura e criação na pasta configurada. Nunca colocar essas credenciais no HTML, Git, chat ou variáveis NEXT_PUBLIC. Validar em ambiente de teste com chip e fotos fictícios antes da produção.
+
+O formulário não abre consultas automáticas. Cada envio ou consulta autenticada lê dois documentos (perfil e veículo), sem gravações ou novos listeners no Firebase. Tentativas repetidas também custam duas leituras. As fotos e o PDF consomem espaço no Google Drive.

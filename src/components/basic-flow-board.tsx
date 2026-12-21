@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { ManualOsButton } from "@/components/manual-os-button";
 import { AppHeader } from "@/components/app-header";
 import { useAuth } from "@/context/auth-context";
 import { activeFlowBreakdown, basicConsultants, basicFlowDayVehicles, basicLanes, basicTargets, basicTechnicians, canOperateBasic, clientWhatsappUrl, deliveryIndicators, isBasicNoShow, localDay, sortFlowLane, visibleByImmobilization } from "@/lib/basic-flow";
@@ -143,6 +144,7 @@ export function BasicFlowBoard() {
         {vehicle.budgetAuthorized && <span className="tag good">ORÇ Complementar 👍</span>}
         {vehicle.vehicleImmobilized && <span className="tag bad">Imobilizado · {vehicle.immobilizationReason === "aguardando_pecas" ? "Aguardando Peças" : "Aguardando Decisão"}</span>}
         {vehicle.customerWaits && <span className="tag warn" title="Cliente aguardando na loja"><span aria-hidden="true">⌛</span> Cliente aguarda</span>}
+        <ManualOsButton vehicle={vehicle} noShow={noShows.includes(vehicle)} />
         {vehicle.partsOrdered && <button type="button" className="tag" onDoubleClick={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); setDetail({ vehicle, parts: true }); }}>Peças</button>}
       </div>
       <div className="chip-compact-details"><div><span>Consultor:</span> {vehicle.consultantName || "-"}</div><div><span>Técnico:</span> {vehicle.technicianName || "-"}</div><div className={styles.chipTimes}>
