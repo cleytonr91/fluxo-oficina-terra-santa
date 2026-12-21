@@ -71,7 +71,7 @@
 </details>
 </section>
 <article class="sheet">
-<header class="mast"><p>Hyundai Terra Santa • Aracaju/SE</p><h1>Ordem de serviço de contingência</h1><p class="note">Documento interno temporário • Recebimento e autorização • Folha 1</p></header>
+<header class="mast"><p>Hyundai Terra Santa • Aracaju/SE</p><h1>Ordem de serviço de contingência</h1><p class="note">Documento interno temporário • Recebimento, orçamento e autorização • Folha 1</p></header>
 <div class="grid">
 <label class="field" style="--span:4"><span>Nº provisório da O.S.</span><input id="os" maxlength="32" placeholder="Conforme controle da recepção"></label>
 <label class="field" style="--span:4"><span>Entrada • data e hora</span><input id="f-arrival" type="datetime-local"></label>
@@ -114,7 +114,23 @@
 <div id="requests"></div>
 <div class="row-actions"><button type="button" id="add-request">+ Adicionar solicitação</button></div>
 </section>
-<section class="section"><h2>4. Autorização do cliente</h2>
+<section class="section" aria-label="Observações"><h2>4. Observações</h2>
+<div id="request-answers"></div>
+<label class="field"><span>Observações técnicas gerais (opcional)</span><textarea id="f-diagnosis" maxlength="450"></textarea></label>
+</section>
+<section class="section item-section"><h2>5. Serviços</h2>
+<div class="table-wrap"><table class="service" aria-label="Serviços executados"><thead><tr><th>Código</th><th>Descrição do serviço</th><th>Qtd.</th><th>TMO (h)</th><th>Bruto (R$)</th><th>Desconto (R$)</th><th>Subtotal (R$)</th><th class="remove-row" scope="col">Ações</th></tr></thead><tbody id="services"></tbody></table></div>
+<p class="catalog-note">Digite código ou descrição. Informe o valor bruto da linha e o desconto aprovado para Aracaju.</p>
+<div class="row-actions"><button type="button" id="add-service">+ Adicionar serviço</button></div>
+</section>
+<section class="section item-section"><h2>6. Peças, óleos e materiais</h2>
+<div class="table-wrap"><table class="money" aria-label="Peças e materiais"><thead><tr><th>Código</th><th>Descrição da peça / material</th><th>Qtd.</th><th>Unitário (R$)</th><th>Desconto (R$)</th><th>Franquia (R$)</th><th>Subtotal (R$)</th><th class="remove-row" scope="col">Ações</th></tr></thead><tbody id="parts"></tbody></table></div>
+<p class="catalog-note">Sugestão não confirma aplicação, preço ou estoque. Franquia é informativa e não entra no cálculo automático.</p>
+<div class="row-actions"><button type="button" id="add-part">+ Adicionar peça</button></div>
+<div class="totals"><span>Serviços: <strong id="sumServices">—</strong></span><span>Peças: <strong id="sumParts">—</strong></span><span>Total geral: <strong id="sumTotal">—</strong></span></div>
+<label class="field"><span>Forma de pagamento (se aplicável)</span><input id="f-payment" maxlength="70"></label>
+</section>
+<section class="section"><h2>7. Autorização do cliente</h2>
 <p class="note">A assinatura autoriza somente o escopo e o valor registrados abaixo. Serviços adicionais dependem de nova autorização.</p>
 <label class="field"><span>Escopo autorizado e valor aprovado (ou restrição a orçamento/diagnóstico)</span><textarea id="f-authorize" maxlength="380"></textarea></label>
 <div class="sign"><div>Cliente / responsável<br>Data e hora: ____________________</div><div>Consultor responsável<br>Data e hora: ____________________</div></div>
@@ -123,22 +139,6 @@
 </article>
 <article class="sheet">
 <header class="mast"><p>Hyundai Terra Santa • Aracaju/SE</p><h2>Execução e entrega</h2><p class="note">Ordem de serviço de contingência • Folha 2</p><p class="page-ref">Nº provisório: <span id="os-reference">________________________</span></p></header>
-<section class="section" aria-label="Observações"><h2>5. Observações</h2>
-<div id="request-answers"></div>
-<label class="field"><span>Observações técnicas gerais (opcional)</span><textarea id="f-diagnosis" maxlength="450"></textarea></label>
-</section>
-<section class="section item-section"><h2>6. Serviços executados</h2>
-<div class="table-wrap"><table class="service" aria-label="Serviços executados"><thead><tr><th>Código</th><th>Descrição do serviço</th><th>Qtd.</th><th>TMO (h)</th><th>Bruto (R$)</th><th>Desconto (R$)</th><th>Subtotal (R$)</th><th class="remove-row" scope="col">Ações</th></tr></thead><tbody id="services"></tbody></table></div>
-<p class="catalog-note">Digite código ou descrição. Informe o valor bruto da linha e o desconto aprovado para Aracaju.</p>
-<div class="row-actions"><button type="button" id="add-service">+ Adicionar serviço</button></div>
-</section>
-<section class="section item-section"><h2>7. Peças, óleos e materiais aplicados</h2>
-<div class="table-wrap"><table class="money" aria-label="Peças e materiais"><thead><tr><th>Código</th><th>Descrição da peça / material</th><th>Qtd.</th><th>Unitário (R$)</th><th>Desconto (R$)</th><th>Franquia (R$)</th><th>Subtotal (R$)</th><th class="remove-row" scope="col">Ações</th></tr></thead><tbody id="parts"></tbody></table></div>
-<p class="catalog-note">Sugestão não confirma aplicação, preço ou estoque. Franquia é informativa e não entra no cálculo automático.</p>
-<div class="row-actions"><button type="button" id="add-part">+ Adicionar peça</button></div>
-<div class="totals"><span>Serviços: <strong id="sumServices">—</strong></span><span>Peças: <strong id="sumParts">—</strong></span><span>Total geral: <strong id="sumTotal">—</strong></span></div>
-<label class="field"><span>Forma de pagamento (se aplicável)</span><input id="f-payment" maxlength="70"></label>
-</section>
 <section class="section"><h2>8. Retirada e regularização</h2><div class="grid">
 <label class="field" style="--span:6"><span>Retirada • data e hora</span><input id="f-depart" type="datetime-local"></label>
 <label class="field" style="--span:6"><span>Nº da O.S. oficial (preencher quando o sistema voltar)</span><input id="f-osofficial" maxlength="34"></label>
