@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 
-const root = "16wc4GeOC2xLx4QVOnYtblqM5KBgVHpN4";
+const root = "1jENNiESPHA6hlbbpx0HEvRhJ_Ws_J5FG";
 const api = "https://www.googleapis.com/drive/v3/files";
 const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 const labels = ["CRLV","Chave reserva","Manual do proprietário","Estepe / macaco / chave","Tapetes","Multimídia / rádio","Antena / calotas","Objetos de valor"];

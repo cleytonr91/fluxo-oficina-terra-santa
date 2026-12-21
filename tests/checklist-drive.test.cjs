@@ -4,6 +4,27 @@ const {PDFDocument}=require('pdf-lib');
 const mod={exports:{}};
 new Function('require','module','exports',ts.transpileModule(fs.readFileSync('src/lib/checklist-drive.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(require,mod,mod.exports);
 const {readChecklist,saveChecklist}=mod.exports;
+test('checklist reads only the signed-in profile and chip and respects denial',async t=>{
+ const records={exports:{}};
+ new Function('require','module','exports',ts.transpileModule(fs.readFileSync('src/lib/checklist-records.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(require,records,records.exports);
+ const load=()=>records.exports.checklistRecords('demo','test-token','me','car');
+ const root='projects/demo/databases/(default)/documents';
+ const fetchMock=t.mock.method(global,'fetch',async(url,opts)=>{
+   assert.equal(url,'https://firestore.googleapis.com/v1/'+root+':batchGet');
+   assert.equal(opts.headers.Authorization,'Bearer test-token');
+   const {documents}=JSON.parse(opts.body);
+   assert.deepEqual(documents,[root+'/users/me',root+'/vehiclesFlow/car']);
+   return Response.json([
+     {found:{name:documents[1],fields:{plate:{stringValue:'ABC1D23'}}}},
+     {found:{name:documents[0],fields:{active:{booleanValue:true},role:{stringValue:'consultor'},allowedPaths:{arrayValue:{}}}}}
+   ]);
+ });
+ const {user,vehicle}=await load();
+ assert.deepEqual(user,{active:true,role:'consultor',allowedPaths:[]});
+ assert.equal(vehicle.plate,'ABC1D23');
+ fetchMock.mock.mockImplementation(async()=>new Response(null,{status:403}));
+ assert.deepEqual(await load(),{user:null,vehicle:null});
+});
 test('private upload verifies files, resumes partial saves and retrieves the completed PDF',async()=>{
  let folder,failed=false,created=0;
  const files=new Map();
