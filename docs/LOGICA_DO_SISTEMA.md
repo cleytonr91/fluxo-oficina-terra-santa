@@ -785,7 +785,9 @@ Impacto Firebase: zero consultas, listeners ou gravacoes novos para ler o arquiv
 
 ## Checklist de recebimento
 
-O botão Checklist abre um formulário separado da O.S. no chip ativo. Os itens, observações e fotos ficam em memória até finalizar ou fechar. Sem confirmação, use Imprimir / Salvar PDF antes de descartar. A prévia local apenas simula o envio.
+O.S. manual e Checklist ficam desligados por padrão, incluindo consulta de PDF, links diretos e API. Em caso de queda do sistema oficial, definir FLOW_CONTINGENCY_ENABLED=true na Vercel e fazer uma nova publicação. Conferir a autorização do Drive e testar o envio antes de usar com clientes. Para desligar, remover a variável e republicar. Essa mudança não apaga documentos existentes.
+
+Com a contingência ativa, o botão Checklist abre um formulário separado da O.S. no chip ativo. Os itens, observações e fotos ficam em memória até finalizar ou fechar. Sem confirmação, use Imprimir / Salvar PDF antes de descartar. A prévia local apenas simula o envio.
 
 Finalizar envia até 20 fotos JPEG redimensionadas (até 3,5 MB no conjunto) e as respostas ao servidor. A rota /api/checklist verifica o token Firebase, perfil ativo e acesso ao Fluxo, consulta o chip e usa os dados dele para montar o PDF. O servidor cria uma subpasta privada por envio com data, placa e identificador, confere o SHA-256 dos arquivos e marca a pasta como concluída por último. Uma nova tentativa na mesma tela com conteúdo igual busca a pasta do envio anterior. Consultar PDF baixa o último checklist concluído do chip, inclusive depois da entrega.
 

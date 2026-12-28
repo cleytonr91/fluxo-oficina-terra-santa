@@ -8,6 +8,7 @@ export const runtime="nodejs";
 export const maxDuration=60;
 const fail=(status:number,error:string)=>Response.json({error},{status});
 async function handle(request:Request){
+  if(process.env.NEXT_PUBLIC_FLOW_CONTINGENCY!=="true")return fail(404,"Contingência desativada.");
   const id=new URL(request.url).searchParams.get("chip");
   const token=request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
   if(!id||id.includes("/")||id==="."||id===".."||id.length>256)return fail(400,"Chip inválido.");

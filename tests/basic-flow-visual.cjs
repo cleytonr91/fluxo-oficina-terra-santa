@@ -26,10 +26,17 @@ function headerCss(css) {
 }
 const auth={useAuth:()=>({profile:{role:'admin',name:'Usuário de teste'},user:{uid:'test'},logout(){}})};
 const access=load('src/lib/access-control.ts',{'@/lib/limited-operation':load('src/lib/limited-operation.ts')});
-const manual=load('src/components/manual-os-button.tsx',{
+const manualMocks={
  '@/context/auth-context':auth,'@/lib/access-control':access,
  './manual-os-button.module.css':{default:new Proxy({},{get:(_,key)=>'header_'+key})}
-});
+};
+process.env.NEXT_PUBLIC_FLOW_CONTINGENCY='false';
+process.env.NEXT_PUBLIC_CHECKLIST_DRIVE_ENABLED='true';
+const disabled=load('src/components/manual-os-button.tsx',manualMocks);
+if(renderToStaticMarkup(React.createElement(disabled.ManualOsButton,{vehicle:vehicles[1],noShow:false})))throw Error('Contingency actions visible while disabled');
+process.env.NEXT_PUBLIC_FLOW_CONTINGENCY='true';
+process.env.NEXT_PUBLIC_CHECKLIST_DRIVE_ENABLED='false';
+const manual=load('src/components/manual-os-button.tsx',manualMocks);
 vehicles[1].chassi='9TESTE00000000001';
 const originalAuth=auth.useAuth;
 for(const [role,allowedPaths,allowed] of [['tecnico',undefined,true],['lider_lavagem',undefined,true],['consultor',[],false],['recepcao',['/fluxo'],true],['qualidade',undefined,false]]){

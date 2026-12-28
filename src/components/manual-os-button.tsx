@@ -16,7 +16,7 @@ export function ManualOsButton({ vehicle, noShow }: Props) {
   const [open, setOpen] = useState<"os" | "checklist" | null>(null);
   const checklist = open === "checklist";
   const title = checklist ? "Checklist de recebimento" : "O.S. manual";
-  if (!vehicle.id || noShow ||
+  if (process.env.NEXT_PUBLIC_FLOW_CONTINGENCY !== "true" || !vehicle.id || noShow ||
       !canAccessPath(profile?.role, "/fluxo", profile?.allowedPaths)) return null;
 
   function close() {
