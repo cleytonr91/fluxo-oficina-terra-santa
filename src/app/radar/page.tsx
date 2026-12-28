@@ -424,25 +424,20 @@ const channelDefinitions: Array<Omit<ChannelRevenue, "total">> = [
 
 const openServiceOrderSnapshots: Record<string, OpenServiceOrder[]> = {
   "2026-12": [
-    { code: "A2", description: "Acessório showroom", nature: "E", category: "Acessórios", total: 17000, quantity: 3 },
-    { code: "AC", description: "Acessórios cortesia", nature: "E", category: "Acessórios", total: 10510.34, quantity: 5 },
-    { code: "DC", description: "Débito cortesia", nature: "I", category: "Interna", total: 5405.78, quantity: 5 },
-    { code: "DI", description: "Débito interno", nature: "I", category: "Interna", total: 20800.77, quantity: 16 },
-    { code: "DS", description: "Débito seminovos", nature: "I", category: "Interna", total: 0, quantity: 5 },
-    { code: "EC", description: "Embelezamento cortesia", nature: "E", category: "Interna", total: 4289.67, quantity: 11 },
-    { code: "EO", description: "Embelezamento oficina", nature: "E", category: "Embelezamento", total: 2748.46, quantity: 16 },
-    { code: "ES", description: "Embelezamento seminovos", nature: "E", category: "Embelezamento", total: 200, quantity: 1 },
-    { code: "IA", description: "Interno acessórios", nature: "I", category: "Interna", total: 912.33, quantity: 5 },
-    { code: "IE", description: "Interno embelezamento", nature: "I", category: "Interna", total: 400, quantity: 3 },
-    { code: "S2", description: "Funilaria e pintura", nature: "E", category: "Funilaria", total: 92422.86, quantity: 13 },
-    { code: "S3", description: "Mecânica", nature: "E", category: "Outros", total: 4360.8, quantity: 1 },
-    { code: "V2", description: "Garantia", nature: "G", category: "Garantia", total: 56064.12, quantity: 23 },
-    { code: "V3", description: "1ª revisão gratuita de 10.000 km", nature: "G", category: "Revisão", total: 1527.12, quantity: 12 },
-    { code: "V4", description: "2ª revisão gratuita de 20.000 km", nature: "G", category: "Garantia", total: 0, quantity: 4 },
-    { code: "V5", description: "Revisão periódica HMB", nature: "E", category: "Revisão", total: 47558.18, quantity: 107 },
-    { code: "V6", description: "Expresso", nature: "E", category: "Outros", total: 29594.44, quantity: 76 },
-    { code: "V7", description: "Recall", nature: "G", category: "Garantia", total: 81.81, quantity: 15 },
-    { code: "V8", description: "Campanha", nature: "G", category: "Garantia", total: 24065.87, quantity: 13 },
+    { code: "A2", description: "Acessório showroom", nature: "E", category: "Acessórios", total: 7967.96, quantity: 4 },
+    { code: "DC", description: "Débito cortesia", nature: "I", category: "Interna", total: 1277.94, quantity: 5 },
+    { code: "DI", description: "Débito interno", nature: "I", category: "Interna", total: 34403.71, quantity: 14 },
+    { code: "EO", description: "Embelezamento oficina", nature: "E", category: "Embelezamento", total: 520, quantity: 8 },
+    { code: "IA", description: "Interno acessórios", nature: "I", category: "Interna", total: 1287.71, quantity: 8 },
+    { code: "IE", description: "Interno embelezamento", nature: "I", category: "Interna", total: 1200, quantity: 4 },
+    { code: "S2", description: "Funilaria e pintura", nature: "E", category: "Funilaria", total: 90473.03, quantity: 10 },
+    { code: "S3", description: "Mecânica", nature: "E", category: "Outros", total: 5454.37, quantity: 2 },
+    { code: "V2", description: "Garantia", nature: "G", category: "Garantia", total: 49585.61, quantity: 20 },
+    { code: "V3", description: "1ª revisão gratuita de 10.000 km", nature: "G", category: "Revisão", total: 381.78, quantity: 7 },
+    { code: "V5", description: "Revisão periódica HMB", nature: "E", category: "Revisão", total: 30172.34, quantity: 72 },
+    { code: "V6", description: "Expresso", nature: "E", category: "Outros", total: 24301.58, quantity: 30 },
+    { code: "V7", description: "Recall", nature: "G", category: "Garantia", total: 299.97, quantity: 14 },
+    { code: "V8", description: "Campanha", nature: "G", category: "Garantia", total: 42429.67, quantity: 17 },
   ],
   "2026-11": [
     { code: "AC", description: "Acessórios cortesia", nature: "E", category: "Acessórios", total: 10510.34, quantity: 5 },
@@ -635,50 +630,53 @@ const consultantServicePerformance: Record<string, ConsultantServicePerformance[
     {
       id: "295",
       name: "Eliane Ribeiro",
-      revisions: 30,
-      revisionSales: 11296.71,
-      additionalSales: 10970.26,
-      beautySales: 6134.82,
+      revisions: 112,
+      revisionSales: 44269,
+      additionalSales: 24819.08,
+      beautySales: 14814.82,
       details: [
-        { category: "Adicionais", tmo: "AB-HMB", service: "Alinhamento e balanceamento", quantity: 14, amount: 2709.28 },
-        { category: "Adicionais", tmo: "DIE-HMB", service: "Descarbonização", quantity: 4, amount: 1800 },
-        { category: "Adicionais", tmo: "FF-HMB", service: "Substituição e limpeza do fluido de freio", quantity: 5, amount: 1316.48 },
-        { category: "Adicionais", tmo: "HG-HMB", service: "Higienização / sanitização do ar", quantity: 2, amount: 200 },
-        { category: "Adicionais", tmo: "LCE-HMB", service: "Limpeza de caixa evaporadora", quantity: 11, amount: 2750 },
+        { category: "Adicionais", tmo: "A-HMB", service: "Alinhamento", quantity: 3, amount: 434 },
+        { category: "Adicionais", tmo: "AB-HMB", service: "Alinhamento e balanceamento", quantity: 38, amount: 7498.28 },
+        { category: "Adicionais", tmo: "DIE-HMB", service: "Descarbonização", quantity: 7, amount: 3150 },
+        { category: "Adicionais", tmo: "FF-HMB", service: "Substituição e limpeza do fluido de freio", quantity: 7, amount: 1896.48 },
+        { category: "Adicionais", tmo: "HG-HMB", service: "Higienização / sanitização do ar", quantity: 12, amount: 1280 },
+        { category: "Adicionais", tmo: "LCE-HMB", service: "Limpeza de caixa evaporadora", quantity: 32, amount: 7507.54 },
         { category: "Adicionais", tmo: "LL-HMB", service: "Limpeza e lubrificação das lonas de freio", quantity: 5, amount: 1394.5 },
-        { category: "Adicionais", tmo: "PFD-HMB", service: "Substituição das pastilhas de freio dianteiras", quantity: 1, amount: 200 },
-        { category: "Adicionais", tmo: "SV-HMB", service: "Substituição das velas", quantity: 4, amount: 600 },
-        { category: "Embelezamento", tmo: "CC-HMB-PCBG20", service: "Película pro carbono G20", quantity: 2, amount: 950 },
+        { category: "Adicionais", tmo: "PFD-HMB", service: "Substituição das pastilhas de freio dianteiras", quantity: 2, amount: 458.28 },
+        { category: "Adicionais", tmo: "SV-HMB", service: "Substituição das velas", quantity: 7, amount: 1200 },
+        { category: "Embelezamento", tmo: "CC-HMB-PCBG20", service: "Película pro carbono G20", quantity: 3, amount: 1450 },
         { category: "Embelezamento", tmo: "CC-HMB-PTG35", service: "Película térmica G35", quantity: 1, amount: 500 },
-        { category: "Embelezamento", tmo: "EST01", service: "Lavagem de motor verniz", quantity: 19, amount: 2884.82 },
-        { category: "Embelezamento", tmo: "EST05", service: "Lavagem dos bancos e hidratação", quantity: 4, amount: 950 },
-        { category: "Embelezamento", tmo: "EST12", service: "Lavagem simples + aspiração", quantity: 4, amount: 400 },
+        { category: "Embelezamento", tmo: "EST01", service: "Lavagem de motor verniz", quantity: 52, amount: 7744.82 },
+        { category: "Embelezamento", tmo: "EST03", service: "Lavagem dos bancos", quantity: 4, amount: 1410 },
+        { category: "Embelezamento", tmo: "EST04", service: "Hidratação dos bancos de couro", quantity: 1, amount: 150 },
+        { category: "Embelezamento", tmo: "EST05", service: "Lavagem dos bancos e hidratação", quantity: 7, amount: 1750 },
+        { category: "Embelezamento", tmo: "EST12", service: "Lavagem simples + aspiração", quantity: 18, amount: 1360 },
         { category: "Embelezamento", tmo: "EST26", service: "Polimento", quantity: 1, amount: 450 },
       ],
     },
     {
       id: "1395",
       name: "Rosangela Soares",
-      revisions: 54,
-      revisionSales: 23159.78,
-      additionalSales: 13706.36,
-      beautySales: 7225,
+      revisions: 131,
+      revisionSales: 54713,
+      additionalSales: 32863.36,
+      beautySales: 17756,
       details: [
-        { category: "Adicionais", tmo: "AB-HMB", service: "Alinhamento e balanceamento", quantity: 24, amount: 4627.22 },
-        { category: "Adicionais", tmo: "DIE-HMB", service: "Descarbonização", quantity: 4, amount: 1750 },
-        { category: "Adicionais", tmo: "FF-HMB", service: "Substituição e limpeza do fluido de freio", quantity: 2, amount: 468 },
-        { category: "Adicionais", tmo: "HG-HMB", service: "Higienização / sanitização do ar", quantity: 17, amount: 2490 },
+        { category: "Adicionais", tmo: "AB-HMB", service: "Alinhamento e balanceamento", quantity: 51, amount: 10147.22 },
+        { category: "Adicionais", tmo: "DIE-HMB", service: "Descarbonização", quantity: 9, amount: 3950 },
+        { category: "Adicionais", tmo: "FF-HMB", service: "Substituição e limpeza do fluido de freio", quantity: 8, amount: 2088 },
+        { category: "Adicionais", tmo: "HG-HMB", service: "Higienização / sanitização do ar", quantity: 43, amount: 8320 },
         { category: "Adicionais", tmo: "LA-HMB", service: "Limpeza do sistema de arrefecimento", quantity: 1, amount: 250 },
-        { category: "Adicionais", tmo: "LCE-HMB", service: "Limpeza de caixa evaporadora", quantity: 15, amount: 1360 },
-        { category: "Adicionais", tmo: "LL-HMB", service: "Limpeza e lubrificação das lonas de freio", quantity: 4, amount: 1172.14 },
+        { category: "Adicionais", tmo: "LCE-HMB", service: "Limpeza de caixa evaporadora", quantity: 27, amount: 3520 },
+        { category: "Adicionais", tmo: "LL-HMB", service: "Limpeza e lubrificação das lonas de freio", quantity: 7, amount: 2030.14 },
         { category: "Adicionais", tmo: "PFD-HMB", service: "Substituição das pastilhas de freio dianteiras", quantity: 3, amount: 499 },
-        { category: "Adicionais", tmo: "SC-HMB", service: "Substituição das correias", quantity: 2, amount: 350 },
-        { category: "Adicionais", tmo: "SV-HMB", service: "Substituição das velas", quantity: 4, amount: 740 },
+        { category: "Adicionais", tmo: "SC-HMB", service: "Substituição das correias", quantity: 4, amount: 910 },
+        { category: "Adicionais", tmo: "SV-HMB", service: "Substituição das velas", quantity: 6, amount: 1149 },
         { category: "Embelezamento", tmo: "CC-HMB-PTPBG35", service: "Película térmica para-brisa G35", quantity: 1, amount: 500 },
-        { category: "Embelezamento", tmo: "EST01", service: "Lavagem de motor verniz", quantity: 27, amount: 3890 },
-        { category: "Embelezamento", tmo: "EST03", service: "Lavagem dos bancos", quantity: 2, amount: 750 },
-        { category: "Embelezamento", tmo: "EST05", service: "Lavagem dos bancos e hidratação", quantity: 5, amount: 1500 },
-        { category: "Embelezamento", tmo: "EST12", service: "Lavagem simples + aspiração", quantity: 8, amount: 585 },
+        { category: "Embelezamento", tmo: "EST01", service: "Lavagem de motor verniz", quantity: 66, amount: 9590 },
+        { category: "Embelezamento", tmo: "EST03", service: "Lavagem dos bancos", quantity: 4, amount: 1350 },
+        { category: "Embelezamento", tmo: "EST05", service: "Lavagem dos bancos e hidratação", quantity: 15, amount: 4751 },
+        { category: "Embelezamento", tmo: "EST12", service: "Lavagem simples + aspiração", quantity: 22, amount: 1565 },
       ],
     },
   ],
@@ -1267,6 +1265,17 @@ export default function FarolGerencialPage() {
       { label: "TKM serviços", current: tkmServices, lastYear: previousTkmServices, type: "currency", note: "M.O de revisão, serviços adicionais e embelezamento divididos por revisões." },
     ];
   }, [dailyResults, selectedMonth, serviceProductivityEntries]);
+
+  const additionalProductivityMetrics = useMemo(() => {
+    const [year, month] = selectedMonth.split("-").map(Number);
+    const previousMonth = `${year - 1}-${String(month).padStart(2, "0")}`;
+    const current = serviceProductivityEntries.find((item) => item.month === selectedMonth) ?? serviceReportSnapshots[selectedMonth];
+    const previous = serviceProductivityEntries.find((item) => item.month === previousMonth) ?? serviceReportSnapshots[previousMonth];
+    return [
+      { title: "M.O. de acessórios", current: current?.accessoriesLaborSales, previous: previous?.accessoriesLaborSales, note: "Mão de obra de acessórios informada no relatório de produtividade." },
+      { title: "Embelezamento Geral", current: current?.beautyTotalSales, previous: previous?.beautyTotalSales, note: "Faturamento total de embelezamento informado no relatório de produtividade." },
+    ];
+  }, [selectedMonth, serviceProductivityEntries]);
 
   const operation = useMemo(() => {
     const periodVehicles = vehicles.filter((vehicle) => belongsToMonth(vehicle, selectedMonth));
@@ -1927,6 +1936,17 @@ export default function FarolGerencialPage() {
                   <b className={variation(item.value.current, item.value.lastYear) >= 0 ? "good-text" : "bad-text"}>{formatDeltaPercent(variation(item.value.current, item.value.lastYear))}</b>
                 </div>
                 {item.support && <div className="farol-productivity-support-row"><span>{item.supportLabel}</span><strong>{item.support.type === "currency" ? formatCurrency(item.support.current) : item.support.current.toLocaleString("pt-BR")}</strong><small>{Number(selectedMonth.slice(0, 4)) - 1}: {item.support.type === "currency" ? formatCurrency(item.support.lastYear) : item.support.lastYear.toLocaleString("pt-BR")}</small><b className={variation(item.support.current, item.support.lastYear) >= 0 ? "good-text" : "bad-text"}>{formatDeltaPercent(variation(item.support.current, item.support.lastYear))}</b></div>}
+              </article>
+            ))}
+            {additionalProductivityMetrics.map((item) => (
+              <article key={item.title} className="farol-productivity-card farol-productivity-focus-card" title={item.note} aria-label={`${item.title}. ${item.note}`}>
+                <span>{item.title}</span>
+                <div className="farol-productivity-result-row">
+                  <strong>{item.current == null ? "—" : formatCurrency(item.current)}</strong>
+                  <small>{Number(selectedMonth.slice(0, 4)) - 1}: {item.previous == null ? "—" : formatCurrency(item.previous)}</small>
+                  <b className={item.current == null || item.previous == null || item.previous === 0 ? "" : variation(item.current, item.previous) >= 0 ? "good-text" : "bad-text"}>{item.current == null || item.previous == null || item.previous === 0 ? "—" : formatDeltaPercent(variation(item.current, item.previous))}</b>
+                </div>
+                {item.current == null && <small>Valor não informado no período.</small>}
               </article>
             ))}
           </div>
