@@ -48,6 +48,13 @@ export function basicFlowDayVehicles(vehicles: VehicleFlow[], day: string, today
   return vehicles.filter(vehicle => isCurrentDayAppointment(vehicle, today)
     && !(vehicle.status === "ativo" && vehicle.appointmentDate && vehicle.appointmentDate > day));
 }
+// Preview only: keep future bookings out of today's metrics and walk-in checks.
+export function upcomingAppointments(vehicles: VehicleFlow[], day: string, today: string) {
+  if (day < today) return [];
+  return vehicles.filter(v => v.status === "ativo" && v.currentLane === "preparacao_confirmada"
+    && !!v.appointmentDate && v.appointmentDate > today
+    && (day === today || v.appointmentDate === day));
+}
 export function localDay(reference = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(reference);
 }

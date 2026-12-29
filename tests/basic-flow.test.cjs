@@ -171,7 +171,21 @@ test('wash queue retains previous day, scheduled priority and simple wash as tie
  const list=[make('walk','2026-09-30','07:00','passante'),make('scheduled','2026-09-30','10:00'),make('old','2026-09-29','17:00','passante'),make('simple','2026-09-30','10:00','agendado','simples')];
  assert.deepEqual(domain.sortFlowLane(list,'2026-09-30').map(v=>v.id),['old','simple','scheduled','walk']);
 });
-test('scheduled column only includes today, without hiding vehicles already in service',()=>{
+test('future bookings appear immediately, separate from day operations, then join on their date',()=>{
+ const today='2026-09-25', tomorrow='2026-09-26';
+ const booking={id:'next',status:'ativo',currentLane:'preparacao_confirmada',appointmentDate:tomorrow,appointmentTime:'07:00'};
+ const current={...booking,id:'current',appointmentDate:today,appointmentTime:'17:00'};
+ const rows=[booking,current,{...booking,status:'cancelado'},{...booking,currentLane:'em_servico'}];
+ const upcoming=domain.upcomingAppointments(rows,today,today);
+ assert.deepEqual(upcoming,[booking]);
+ assert.deepEqual(domain.basicFlowDayVehicles(rows.slice(0,2),today,today),[current]);
+ assert.deepEqual(domain.sortFlowLane([...upcoming,current],today),[current,booking]);
+ assert.deepEqual(domain.upcomingAppointments(rows,'2026-09-24',today),[]);
+ assert.deepEqual(domain.upcomingAppointments(rows,tomorrow,today),[booking]);
+ assert.deepEqual(domain.upcomingAppointments(rows,tomorrow,tomorrow),[]);
+ assert.deepEqual(domain.basicFlowDayVehicles([booking,current],tomorrow,tomorrow),[booking]);
+});
+test('daily operations only include today appointments without hiding ongoing work',()=>{
  const today='2026-09-25';
  for(const date of ['2026-09-24','2026-09-26','',undefined]) {
   assert.equal(domain.isCurrentDayAppointment({currentLane:'preparacao_confirmada',appointmentDate:date},today),false);
@@ -251,19 +265,20 @@ test('load opens exactly two bounded subscriptions and no writes; overflow block
   s.listeners[0].cb({size:0,docs:[]});assert.equal(emitted,2,'recovers after relevant overflow clears');
   stop();await new Promise(r=>setTimeout(r,1));assert.ok(s.listeners.every(x=>x.stopped));
 });
-test('server filter excludes old and future appointments before the 301 limit, retaining ongoing work',()=>{
+test('server filter excludes old appointments before the 301 limit, retaining future and ongoing work',()=>{
  const s=setup();const today='2026-10-13';let result;
  s.service.subscribeBasicFlow(today,data=>result=data,assert.fail,today);
  function matches(filter,v){
   if(filter.and)return filter.and.every(f=>matches(f,v));
   if(filter.or)return filter.or.some(f=>matches(f,v));
-  const [field,op,value]=filter.where;return op==='=='?v[field]===value:value.includes(v[field]);
+  const [field,op,value]=filter.where;return op==='>='?v[field]>=value:op==='=='?v[field]===value:value.includes(v[field]);
  }
  const filter=s.listeners[0].q.find(f=>f.and);
  const old=Array.from({length:400},(_,i)=>({id:'old'+i,status:'ativo',currentLane:'preparacao_confirmada',appointmentDate:'2026-10-12',noShow:true}));
  const keep=[{id:'today',status:'ativo',currentLane:'preparacao_confirmada',appointmentDate:today,noShow:true},
  ...['aguardando_servico','em_servico','orcamento_complementar','aguardando_lavagem','lavagem','preparacao_entrega'].map(currentLane=>({id:currentLane,status:'ativo',currentLane,appointmentDate:'2026-01-01',vehicleImmobilized:true}))];
- const all=[...old,...keep,{id:'future',status:'ativo',currentLane:'preparacao_confirmada',appointmentDate:'2026-10-14'},{id:'cancelled',status:'cancelado',currentLane:'em_servico'}];
+ keep.push({id:'future',status:'ativo',currentLane:'preparacao_confirmada',appointmentDate:'2026-10-14'});
+ const all=[...old,...keep,{id:'cancelled',status:'cancelado',currentLane:'em_servico'}];
  const selected=all.filter(v=>matches(filter,v)).slice(0,301);
  s.listeners[0].cb({size:selected.length,docs:selected.map(v=>({id:v.id,data:()=>v}))});
  s.listeners[1].cb({size:0,docs:[]});assert.deepEqual(result,keep);assert.equal(s.writes.length,0);

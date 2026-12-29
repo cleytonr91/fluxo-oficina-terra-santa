@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { ManualOsButton } from "@/components/manual-os-button";
 import { AppHeader } from "@/components/app-header";
 import { useAuth } from "@/context/auth-context";
-import { activeFlowBreakdown, basicConsultants, basicFlowDayVehicles, basicLanes, basicTargets, basicTechnicians, canOperateBasic, clientWhatsappUrl, deliveryIndicators, isBasicNoShow, localDay, sortFlowLane, visibleByImmobilization } from "@/lib/basic-flow";
+import { activeFlowBreakdown, basicConsultants, basicFlowDayVehicles, basicLanes, basicTargets, basicTechnicians, canOperateBasic, clientWhatsappUrl, deliveryIndicators, isBasicNoShow, localDay, sortFlowLane, upcomingAppointments, visibleByImmobilization } from "@/lib/basic-flow";
 import { BasicMoveInput, moveBasicVehicle, createBasicFlowSubscription } from "@/services/basic-flow";
 import { canAddBasicWalkIn } from "@/services/basic-walk-in";
 import type { FlowLane, VehicleFlow, WashType } from "@/types/domain";
@@ -52,6 +52,14 @@ export function BasicFlowBoard() {
   const lock = useRef(false);
   const today = localDay(now);
   const selectedDay = useRef(day);
+  const previousToday = useRef(today);
+  useEffect(() => {
+    if (selectedDay.current === previousToday.current && previousToday.current !== today) {
+      selectedDay.current = today;
+      setDay(today);
+    }
+    previousToday.current = today;
+  }, [today]);
   useEffect(() => { selectedDay.current = day; }, [day]);
   const connection = useRef<ReturnType<typeof createBasicFlowSubscription> | null>(null);
   useEffect(() => {
@@ -78,11 +86,13 @@ export function BasicFlowBoard() {
     return () => window.clearInterval(timer);
   }, []);
   const dayVehicles = basicFlowDayVehicles(vehicles, day, today);
-  const filtered = dayVehicles.filter(v => {
+  function matchesFilters(v: VehicleFlow) {
     if (consultant && v.consultantName !== consultant) return false;
     if (technicianFilter && v.technicianName !== technicianFilter) return false;
     return `${v.clientName ?? ""} ${v.plate ?? ""} ${v.chassi ?? ""}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
-  });
+  }
+  const filtered = dayVehicles.filter(matchesFilters);
+  const upcoming = new Set(upcomingAppointments(vehicles, day, today).filter(matchesFilters));
   const noShows = filtered.filter(v => isBasicNoShow(v, now));
   const active = filtered.filter(v => !v.vehicleImmobilized && v.status === "ativo" && !noShows.includes(v));
   const deliveries = deliveryIndicators(filtered, day);
@@ -97,7 +107,7 @@ export function BasicFlowBoard() {
     { id: "delivered", label: "Entregues aos clientes", items: deliveries.delivered },
   ];
   const groups = [...breakdown.origins, ...breakdown.services, ...statusGroups];
-  const visible = visibleByImmobilization(metric === "todos" ? filtered : metric === "readyUnknown" ? deliveries.unknown : groups.find(group => group.id === metric)?.items ?? [], metric === "immobilized");
+  const visible = visibleByImmobilization(metric === "todos" ? [...filtered, ...upcoming] : metric === "readyUnknown" ? deliveries.unknown : groups.find(group => group.id === metric)?.items ?? [], metric === "immobilized");
   const visibleNoShows = sortFlowLane(noShows.filter(v => visible.includes(v)), day);
   const loadingMessage = error ? "Carregamento interrompido. Confira o aviso acima." : "Carregando veículos...";
   function metricLine(group: typeof groups[number]) {
@@ -124,7 +134,8 @@ export function BasicFlowBoard() {
     const late = promise && promise < now && vehicle.status === "ativo";
     const progress = promise && received && promise > received ? Math.min(100, Math.max(0, (now.getTime() - received.getTime()) / (promise.getTime() - received.getTime()) * 100)) : 0;
     const days = received ? Math.max(0, Math.floor((now.getTime() - received.getTime()) / 86400000)) : "-";
-    const canMove = canOperateBasic(profile?.role, vehicle.currentLane) && basicTargets(vehicle).length > 0;
+    const future = upcoming.has(vehicle);
+    const canMove = !future && canOperateBasic(profile?.role, vehicle.currentLane) && basicTargets(vehicle).length > 0;
     const serviceClass = /embelez/i.test(vehicle.serviceLabel ?? "") ? "embelezamento" : /diagn/i.test(vehicle.serviceLabel ?? "") ? "diagnostico" : /reparo/i.test(vehicle.serviceLabel ?? "") ? "reparo" : /revis/i.test(vehicle.serviceLabel ?? "") ? "revisao" : "";
     const plate = vehicle.plate && !/^(null|undefined)$/i.test(vehicle.plate.trim()) ? vehicle.plate.trim().toUpperCase() : "";
     const compactPlate = plate.replace(/[\s-]/g, "");
@@ -135,6 +146,7 @@ export function BasicFlowBoard() {
 <div className="chip-top"><div><h3 className="client">{clientWhatsappUrl(vehicle.phone) ? <a className="client-link" href={clientWhatsappUrl(vehicle.phone)} target="_blank" rel="noopener noreferrer" title="Abrir WhatsApp do cliente" onClick={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>{vehicle.clientName || "Sem nome"}</a> : vehicle.clientName || "Sem nome"}</h3><p className="model">{vehicle.model || "Modelo não informado"}</p></div><span className={plate ? styles.mercosulPlate : styles.missingPlate} aria-label={plate ? `Placa ${plate}` : "Sem placa"}>{plate ? <><span className={styles.plateHeader} aria-hidden="true"><small>MERCOSUL</small><b>BRASIL</b><i className={styles.brazilFlag} /></span><strong className={styles.plateNumber}>{plateContent}</strong></> : "Sem placa"}</span></div>
       <div className="tag-row"><span className="tag">{vehicle.serviceLabel || "Serviço não informado"}</span>
         {vehicle.appointmentDate && vehicle.appointmentDate < day && <span className="tag previous-day">Dia anterior</span>}
+        {future && <span className="tag">Agendado para {vehicle.appointmentDate?.split("-").reverse().join("/")}</span>}
         {vehicle.origin === "passante" && <span className="tag warn">Passante</span>}
         {vehicle.roadTestRequired && <span className={`tag ${typeof vehicle.roadTestDone !== "boolean" ? "warn" : vehicle.roadTestDone ? "good" : "bad"}`}>{typeof vehicle.roadTestDone !== "boolean" ? "Teste solicitado" : vehicle.roadTestDone ? "Teste realizado" : "Teste não realizado"}</span>}
         {vehicle.priority === "alta" && <span className="tag bad">Alta</span>}

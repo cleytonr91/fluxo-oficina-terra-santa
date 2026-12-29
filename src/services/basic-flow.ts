@@ -19,7 +19,7 @@ export function subscribeActiveFlow(day:string, session:string, data:ActiveConsu
     const current = source;
     const ref = collection(getFirebaseDb(), "vehiclesFlow");
     current.stop = onSnapshot(query(ref, and(where("status", "==", "ativo"), or(
-      and(where("currentLane", "==", "preparacao_confirmada"), where("appointmentDate", "==", day)),
+      and(where("currentLane", "==", "preparacao_confirmada"), where("appointmentDate", ">=", day)),
       where("currentLane", "in", ["aguardando_servico", "em_servico", "orcamento_complementar", "aguardando_lavagem", "lavagem", "preparacao_entrega"]),
     )), limit(301)), {includeMetadataChanges:true}, snapshot => {
       current.fresh=!snapshot.metadata?.fromCache && !snapshot.metadata?.hasPendingWrites;
